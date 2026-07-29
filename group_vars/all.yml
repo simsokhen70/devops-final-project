@@ -1,0 +1,21 @@
+---
+# Google Cloud
+gcp_project_id: "project-a6c4f43c-9b5b-43d9-ba6"
+gcp_region: "asia-southeast2"
+gcp_zone: "asia-southeast2-a"
+gcp_auth_kind: "application"
+
+# Network
+gcp_network_name: "devops-final-vpc"
+gcp_subnet_name: "devops-final-subnet"
+gcp_subnet_cidr: "10.10.0.0/24"
+
+# VM names
+jenkins_vm_name: "jenkins-vm"
+sonarqube_vm_name: "sonarqube-vm"
+nexus_vm_name: "nexus-vm"
+
+# SSH
+ansible_user: "ansible"
+ansible_ssh_private_key_file: "{{ lookup('env', 'HOME') }}/.ssh/id_ed25519"
+ssh_public_key_file: "{{ lookup('env', 'HOME') }}/.ssh/id_ed25519.pub"

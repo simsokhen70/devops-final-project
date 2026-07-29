@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Ansible
+*.retry
+.vault_pass
+vault-password*
+
+# Credentials and secrets
+credentials/
+.env
+*.pem
+*.key
+
+# Editor files
+.vscode/
+.idea/

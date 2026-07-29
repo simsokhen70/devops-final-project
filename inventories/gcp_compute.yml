@@ -1,0 +1,20 @@
+---
+plugin: google.cloud.gcp_compute
+
+projects:
+  - "project-a6c4f43c-9b5b-43d9-ba6"
+
+auth_kind: application
+
+filters:
+  - status = RUNNING
+
+hostnames:
+  - name
+
+keyed_groups:
+  - prefix: service
+    key: labels.service
+
+compose:
+  ansible_host: networkInterfaces[0].accessConfigs[0].natIP

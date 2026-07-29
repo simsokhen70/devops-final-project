@@ -1,0 +1,9 @@
+---
+collections:
+  - name: google.cloud
+
+  - name: community.general
+
+  - name: community.docker
+
+  - name: ansible.posix
