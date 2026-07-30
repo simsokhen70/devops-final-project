@@ -1,0 +1,28 @@
+---
+- name: Install Jenkins and pipeline tools
+  hosts: service_jenkins
+  become: true
+  gather_facts: true
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+
+  pre_tasks:
+    - name: Wait for Jenkins VM connection
+      ansible.builtin.wait_for_connection:
+        timeout: 180
+
+    - name: Confirm target machine
+      ansible.builtin.debug:
+        msg: "Installing Jenkins natively on {{ inventory_hostname }}"
+
+  roles:
+    - role: jenkins
+
+  post_tasks:
+    - name: Confirm Jenkins VM remains reachable
+      ansible.builtin.ping:
+
+    - name: Display completion message
+      ansible.builtin.debug:
+        msg: "Phase 6 completed on {{ inventory_hostname }}"

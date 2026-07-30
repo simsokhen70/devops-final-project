@@ -1,2 +1,7 @@
 ---
-# handlers file for roles/jenkins
+- name: Restart Jenkins
+  ansible.builtin.systemd_service:
+    name: jenkins
+    state: restarted
+    enabled: true
+    daemon_reload: true

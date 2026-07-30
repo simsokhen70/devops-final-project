@@ -1,2 +1,272 @@
 ---
-# tasks file for roles/jenkins
+- name: Validate Jenkins operating system
+  ansible.builtin.assert:
+    that:
+      - ansible_os_family == "Debian"
+    fail_msg: >-
+      This Jenkins role currently supports Debian-family systems only.
+      Detected {{ ansible_distribution }}.
+
+- name: Validate supported CPU architecture
+  ansible.builtin.assert:
+    that:
+      - ansible_architecture in glab_architecture_map
+    fail_msg: >-
+      Unsupported CPU architecture for GLab:
+      {{ ansible_architecture }}
+
+- name: Install Jenkins prerequisites
+  ansible.builtin.apt:
+    name: "{{ jenkins_required_packages }}"
+    state: present
+    update_cache: true
+
+- name: Install Adoptium repository dependencies
+  ansible.builtin.apt:
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - gpg
+      - wget
+    state: present
+    update_cache: true
+
+- name: Create APT keyring directory for Adoptium
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download Adoptium repository signing key
+  ansible.builtin.get_url:
+    url: https://packages.adoptium.net/artifactory/api/gpg/key/public
+    dest: /etc/apt/keyrings/adoptium.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure Adoptium APT repository
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [signed-by=/etc/apt/keyrings/adoptium.asc]
+      https://packages.adoptium.net/artifactory/deb
+      {{ ansible_distribution_release }} main
+    filename: adoptium
+    state: present
+    update_cache: true
+
+- name: Install Java for Jenkins
+  ansible.builtin.apt:
+    name: "{{ jenkins_java_package }}"
+    state: present
+    update_cache: true
+
+- name: Create APT keyring directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Jenkins repository signing key
+  ansible.builtin.get_url:
+    url: >-
+      https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+    dest: /etc/apt/keyrings/jenkins-keyring.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure Jenkins LTS repository
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc]
+      https://pkg.jenkins.io/debian-stable binary/
+    filename: jenkins
+    state: present
+    update_cache: true
+
+- name: Install Jenkins LTS package
+  ansible.builtin.apt:
+    name: jenkins
+    state: present
+    update_cache: true
+
+- name: Add Jenkins user to Docker group
+  ansible.builtin.user:
+    name: "{{ jenkins_user }}"
+    groups:
+      - docker
+    append: true
+  notify: Restart Jenkins
+
+- name: Create Jenkins SSH directory
+  ansible.builtin.file:
+    path: "{{ jenkins_home }}/.ssh"
+    state: directory
+    owner: "{{ jenkins_user }}"
+    group: "{{ jenkins_group }}"
+    mode: "0700"
+
+- name: Create Jenkins configuration directory
+  ansible.builtin.file:
+    path: "{{ jenkins_home }}/.config"
+    state: directory
+    owner: "{{ jenkins_user }}"
+    group: "{{ jenkins_group }}"
+    mode: "0750"
+
+- name: Create systemd override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/jenkins.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure Jenkins systemd service
+  ansible.builtin.template:
+    src: override.conf.j2
+    dest: /etc/systemd/system/jenkins.service.d/override.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Jenkins
+
+- name: Create global pipx directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /opt/pipx
+    - /usr/local/bin
+
+- name: Install Ansible globally with pipx
+  ansible.builtin.command:
+    cmd: pipx install --include-deps ansible
+    creates: /usr/local/bin/ansible
+  environment:
+    PIPX_HOME: /opt/pipx
+    PIPX_BIN_DIR: /usr/local/bin
+
+- name: Set GLab package filename
+  ansible.builtin.set_fact:
+    glab_package_filename: >-
+      glab_{{ glab_version }}_linux_{{
+      glab_architecture_map[ansible_architecture] }}.deb
+
+- name: Download verified GLab Debian package
+  ansible.builtin.get_url:
+    url: >-
+      https://gitlab.com/gitlab-org/cli/-/releases/v{{ glab_version
+      }}/downloads/{{ glab_package_filename }}
+    dest: "/tmp/{{ glab_package_filename }}"
+    mode: "0644"
+    checksum: >-
+      sha256:https://gitlab.com/gitlab-org/cli/-/releases/v{{
+      glab_version }}/downloads/checksums.txt
+
+- name: Install GLab Debian package
+  ansible.builtin.apt:
+    deb: "/tmp/{{ glab_package_filename }}"
+    state: present
+
+- name: Enable and start Jenkins
+  ansible.builtin.systemd_service:
+    name: jenkins
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Apply pending Jenkins handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for Jenkins port
+  ansible.builtin.wait_for:
+    host: "{{ jenkins_listen_address }}"
+    port: "{{ jenkins_http_port }}"
+    delay: 5
+    timeout: 300
+    state: started
+
+- name: Verify Jenkins web interface locally
+  ansible.builtin.uri:
+    url: >-
+      http://{{ jenkins_listen_address }}:{{ jenkins_http_port }}/login
+    method: GET
+    status_code:
+      - 200
+      - 403
+    return_content: false
+  register: jenkins_http_check
+  retries: 20
+  delay: 5
+  until: jenkins_http_check.status in [200, 403]
+
+- name: Check Java version
+  ansible.builtin.command:
+    cmd: java -version
+  register: jenkins_java_result
+  changed_when: false
+
+- name: Check Jenkins service status
+  ansible.builtin.command:
+    cmd: systemctl is-active jenkins
+  register: jenkins_service_result
+  changed_when: false
+
+- name: Check Docker access as Jenkins user
+  ansible.builtin.command:
+    cmd: docker info
+  become: true
+  become_user: "{{ jenkins_user }}"
+  environment:
+    HOME: "{{ jenkins_home }}"
+  register: jenkins_docker_result
+  changed_when: false
+
+- name: Check Docker Compose as Jenkins user
+  ansible.builtin.command:
+    cmd: docker compose version
+  become: true
+  become_user: "{{ jenkins_user }}"
+  environment:
+    HOME: "{{ jenkins_home }}"
+  register: jenkins_compose_result
+  changed_when: false
+
+- name: Check Ansible as Jenkins user
+  ansible.builtin.command:
+    cmd: ansible --version
+  become: true
+  become_user: "{{ jenkins_user }}"
+  environment:
+    HOME: "{{ jenkins_home }}"
+  register: jenkins_ansible_result
+  changed_when: false
+
+- name: Check GLab as Jenkins user
+  ansible.builtin.command:
+    cmd: glab --version
+  become: true
+  become_user: "{{ jenkins_user }}"
+  environment:
+    HOME: "{{ jenkins_home }}"
+  register: jenkins_glab_result
+  changed_when: false
+
+- name: Display Jenkins installation summary
+  ansible.builtin.debug:
+    msg:
+      - "Jenkins service: {{ jenkins_service_result.stdout }}"
+      - "Jenkins URL locally: http://127.0.0.1:{{ jenkins_http_port }}"
+      - "{{ jenkins_compose_result.stdout }}"
+      - "{{ jenkins_ansible_result.stdout_lines[0] }}"
+      - "{{ jenkins_glab_result.stdout }}"
+      - "Jenkins user can access Docker successfully."

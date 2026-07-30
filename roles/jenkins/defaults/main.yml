@@ -1,2 +1,38 @@
 ---
-# defaults file for roles/jenkins
+jenkins_java_package: "temurin-21-jdk"
+jenkins_http_port: 8080
+
+# Keep Jenkins private until Nginx and HTTPS are configured.
+jenkins_listen_address: "127.0.0.1"
+
+jenkins_home: "/var/lib/jenkins"
+jenkins_user: "jenkins"
+jenkins_group: "jenkins"
+
+jenkins_java_initial_memory: "512m"
+jenkins_java_maximum_memory: "2048m"
+
+jenkins_required_packages:
+  - acl
+  - ca-certificates
+  - curl
+  - fontconfig
+  - git
+  - gnupg
+  - jq
+  - openssh-client
+  - pipx
+  - python3
+  - python3-pip
+  - python3-venv
+  - rsync
+  - unzip
+  - wget
+  - zip
+
+# Current pinned GitLab CLI release.
+glab_version: "1.109.0"
+
+glab_architecture_map:
+  x86_64: "amd64"
+  aarch64: "arm64"

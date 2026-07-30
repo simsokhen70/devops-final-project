@@ -78,3 +78,45 @@ ansible service_jenkins \
   ansible all \
   -m ansible.builtin.shell \
   -a 'docker --version && docker compose version && docker ps --format "{{"{{"}}.Names{{"}}"}}"'
+
+
+
+  -----verify java
+  ansible service_jenkins \
+  -m ansible.builtin.command \
+  -a "java -version"
+
+
+  Step 10 — Verify tools as the Jenkins user
+ansible service_jenkins \
+  --become \
+  --become-user jenkins \
+  -m ansible.builtin.command \
+  -a "docker ps"
+ansible service_jenkins \
+  --become \
+  --become-user jenkins \
+  -m ansible.builtin.command \
+  -a "docker compose version"
+ansible service_jenkins \
+  --become \
+  --become-user jenkins \
+  -m ansible.builtin.command \
+  -a "ansible --version"
+ansible service_jenkins \
+  --become \you
+  --become-user jenkins \
+  -m ansible.builtin.command \
+  -a "glab --version"
+
+
+  --- verify jenkin port:
+  ansible service_jenkins \
+  --become \
+  -m ansible.builtin.shell \
+  -a "ss -lntp | grep 8080"
+
+
+
+------port jenkin - open jenkin
+(.venv) asus@DESKTOP-QGCT467:~/projects/devops-final-project$ ssh   -L 8080:127.0.0.1:8080   -i ~/.ssh/id_ed25519   ansible@34.128.78.239
