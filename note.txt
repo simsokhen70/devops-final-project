@@ -182,3 +182,33 @@ https://jenkins.sokhensim.online
 https://sonar.sokhensim.online
 https://nexus.sokhensim.online
 https://registry.sokhensim.online
+
+--- jenkin login 
+
+sokhen/123
+
+
+ansible service_jenkins \
+  --become \
+  -m ansible.builtin.command \
+  -a "cat /var/lib/jenkins/secrets/initialAdminPassword"
+
+
+  --- password vault
+  ansible-vault view group_vars/vault.yml
+vault_sonarqube_db_password: "ZKnYHilPJFci6PSPOWSI9XZTHlC8ATsjMf2koofYN9w"
+vault_sonarqube_admin_password: "pT2aK3r1RSTF9ofilJU4Rq4RN7UhqMSzGPhD8y_9fbk"
+vault_nexus_admin_password: "E4j4nNLippmCim01NtRSvLgM9BLe4UTBJJAoe4gGQtM"
+
+
+sonarqupe 
+Name: jenkins-analysis
+squ_9bb472b46d6a38ae25da8c570c2a171c4f95e2d7
+
+
+---nexus -- local user
+jenkins-deploy/Sokhen1645@$
+
+
+glab token
+glpat-K6RroNCDTqj8s8KX3sUZFWM6MQpvOjEKdTo3azZ1ZQ8.01.171mw19oi

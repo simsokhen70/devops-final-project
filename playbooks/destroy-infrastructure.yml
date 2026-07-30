@@ -1,0 +1,129 @@
+---
+- name: Destroy DevOps final project infrastructure
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+
+  vars:
+    destroy_vm_names:
+      - "{{ jenkins_vm_name }}"
+      - "{{ sonarqube_vm_name }}"
+      - "{{ nexus_vm_name }}"
+
+    destroy_disk_names:
+      - "{{ jenkins_vm_name }}-boot"
+      - "{{ sonarqube_vm_name }}-boot"
+      - "{{ nexus_vm_name }}-boot"
+
+    destroy_address_names:
+      - "{{ jenkins_ip_name }}"
+      - "{{ sonarqube_ip_name }}"
+      - "{{ nexus_ip_name }}"
+
+    destroy_firewall_names:
+      - devops-allow-ssh
+      - devops-allow-web
+      - devops-allow-internal
+
+    destroy_network_reference:
+      selfLink: >-
+        projects/{{ gcp_project_id }}/global/networks/{{
+        gcp_network_name }}
+
+  pre_tasks:
+    - name: Require explicit destruction confirmation
+      ansible.builtin.assert:
+        that:
+          - confirm_destroy | default('') == 'DESTROY'
+        fail_msg: >-
+          Destruction cancelled. Run the playbook with
+          -e confirm_destroy=DESTROY
+        success_msg: "Destruction was explicitly confirmed."
+
+    - name: Display destruction warning
+      ansible.builtin.debug:
+        msg:
+          - "WARNING: The project infrastructure will be deleted."
+          - "Project: {{ gcp_project_id }}"
+          - "Zone: {{ gcp_zone }}"
+          - "Region: {{ gcp_region }}"
+          - "VMs: {{ destroy_vm_names }}"
+          - "Disks: {{ destroy_disk_names }}"
+          - "Static IPs: {{ destroy_address_names }}"
+
+  tasks:
+    # Delete VMs first because disks, IPs and network resources
+    # cannot be removed while they are attached to instances.
+    - name: Delete Compute Engine VMs
+      google.cloud.gcp_compute_instance:
+        name: "{{ item }}"
+        zone: "{{ gcp_zone }}"
+        project: "{{ gcp_project_id }}"
+        auth_kind: "{{ gcp_auth_kind }}"
+        state: absent
+      loop: "{{ destroy_vm_names }}"
+      loop_control:
+        label: "{{ item }}"
+
+    - name: Delete persistent boot disks
+      google.cloud.gcp_compute_disk:
+        name: "{{ item }}"
+        zone: "{{ gcp_zone }}"
+        project: "{{ gcp_project_id }}"
+        auth_kind: "{{ gcp_auth_kind }}"
+        state: absent
+      loop: "{{ destroy_disk_names }}"
+      loop_control:
+        label: "{{ item }}"
+
+    - name: Release static public IP addresses
+      google.cloud.gcp_compute_address:
+        name: "{{ item }}"
+        region: "{{ gcp_region }}"
+        project: "{{ gcp_project_id }}"
+        auth_kind: "{{ gcp_auth_kind }}"
+        state: absent
+      loop: "{{ destroy_address_names }}"
+      loop_control:
+        label: "{{ item }}"
+
+    - name: Delete firewall rules
+      google.cloud.gcp_compute_firewall:
+        name: "{{ item }}"
+        network: "{{ destroy_network_reference }}"
+        project: "{{ gcp_project_id }}"
+        auth_kind: "{{ gcp_auth_kind }}"
+        state: absent
+      loop: "{{ destroy_firewall_names }}"
+      loop_control:
+        label: "{{ item }}"
+
+    - name: Delete project subnet
+      google.cloud.gcp_compute_subnetwork:
+        name: "{{ gcp_subnet_name }}"
+        region: "{{ gcp_region }}"
+        network: "{{ destroy_network_reference }}"
+        ip_cidr_range: "{{ gcp_subnet_cidr }}"
+        project: "{{ gcp_project_id }}"
+        auth_kind: "{{ gcp_auth_kind }}"
+        state: absent
+
+    - name: Delete project VPC network
+      google.cloud.gcp_compute_network:
+        name: "{{ gcp_network_name }}"
+        auto_create_subnetworks: false
+        project: "{{ gcp_project_id }}"
+        auth_kind: "{{ gcp_auth_kind }}"
+        state: absent
+
+    - name: Display destruction summary
+      ansible.builtin.debug:
+        msg:
+          - "Infrastructure destruction completed."
+          - "Deleted three VMs and their boot disks."
+          - "Released all project static public IPs."
+          - "Deleted firewall rules, subnet and VPC."
+          - "External DNS records were not deleted."

@@ -1,0 +1,23 @@
+---
+jenkins_plugin_manager_version: "2.15.0"
+
+jenkins_plugin_manager_jar: >-
+  /opt/jenkins-plugin-manager-{{
+  jenkins_plugin_manager_version }}.jar
+
+jenkins_war_path: "/usr/share/java/jenkins.war"
+jenkins_plugins_directory: "/var/lib/jenkins/plugins"
+jenkins_plugins_manifest: "/etc/jenkins/plugins.txt"
+jenkins_plugins_marker: "/var/lib/jenkins/.plugins-installed"
+
+jenkins_required_plugins:
+  - configuration-as-code
+  - workflow-aggregator
+  - git
+  - gitlab-plugin
+  - credentials-binding
+  - docker-workflow
+  - sonar
+  - ssh-agent
+  - pipeline-stage-view
+  - ws-cleanup

@@ -1,0 +1,127 @@
+---
+- name: Verify Jenkins WAR exists
+  ansible.builtin.stat:
+    path: "{{ jenkins_war_path }}"
+  register: jenkins_war_file
+
+- name: Fail when Jenkins WAR is missing
+  ansible.builtin.assert:
+    that:
+      - jenkins_war_file.stat.exists
+    fail_msg: "Jenkins WAR was not found at {{ jenkins_war_path }}"
+
+- name: Create Jenkins configuration directory
+  ansible.builtin.file:
+    path: /etc/jenkins
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Jenkins plugin manifest
+  ansible.builtin.template:
+    src: plugins.txt.j2
+    dest: "{{ jenkins_plugins_manifest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: jenkins_plugin_manifest_result
+
+- name: Download Jenkins Plugin Installation Manager
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/jenkinsci/plugin-installation-manager-tool/releases/download/{{
+      jenkins_plugin_manager_version
+      }}/jenkins-plugin-manager-{{
+      jenkins_plugin_manager_version }}.jar
+    dest: "{{ jenkins_plugin_manager_jar }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Check plugin installation marker
+  ansible.builtin.stat:
+    path: "{{ jenkins_plugins_marker }}"
+  register: jenkins_plugin_marker
+
+- name: Install required Jenkins plugins
+  when:
+    - >-
+      jenkins_plugin_manifest_result.changed or
+      not jenkins_plugin_marker.stat.exists
+  block:
+    - name: Stop Jenkins before plugin installation
+      ansible.builtin.systemd_service:
+        name: jenkins
+        state: stopped
+
+    - name: Download plugins and dependencies
+      ansible.builtin.command:
+        argv:
+          - java
+          - -jar
+          - "{{ jenkins_plugin_manager_jar }}"
+          - --war
+          - "{{ jenkins_war_path }}"
+          - --plugin-download-directory
+          - "{{ jenkins_plugins_directory }}"
+          - --plugin-file
+          - "{{ jenkins_plugins_manifest }}"
+      register: jenkins_plugin_installation
+      changed_when: true
+
+    - name: Configure plugin ownership
+      ansible.builtin.file:
+        path: "{{ jenkins_plugins_directory }}"
+        state: directory
+        owner: jenkins
+        group: jenkins
+        recurse: true
+
+    - name: Create plugin installation marker
+      ansible.builtin.copy:
+        content: |
+          Jenkins plugins installed by Ansible.
+          Manifest checksum: {{ jenkins_plugin_manifest_result.checksum }}
+        dest: "{{ jenkins_plugins_marker }}"
+        owner: jenkins
+        group: jenkins
+        mode: "0644"
+
+  always:
+    - name: Ensure Jenkins is running
+      ansible.builtin.systemd_service:
+        name: jenkins
+        state: started
+        enabled: true
+
+- name: Wait for Jenkins after plugin installation
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8080/login
+    method: GET
+    status_code:
+      - 200
+      - 403
+  register: jenkins_plugin_web_check
+  retries: 30
+  delay: 10
+  until: jenkins_plugin_web_check.status in [200, 403]
+
+- name: Check installed Jenkins plugins
+  ansible.builtin.shell:
+    cmd: >-
+      set -o pipefail &&
+      find {{ jenkins_plugins_directory }}
+      -maxdepth 1
+      \( -name '*.jpi' -o -name '*.hpi' \)
+      -printf '%f\n' | sort
+    executable: /bin/bash
+  register: jenkins_installed_plugins
+  changed_when: false
+
+- name: Display plugin installation summary
+  ansible.builtin.debug:
+    msg:
+      - "Jenkins is running."
+      - "Required plugins were installed."
+      - "Installed plugin files: {{ jenkins_installed_plugins.stdout_lines | length }}"

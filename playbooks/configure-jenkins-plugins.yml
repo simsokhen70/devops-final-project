@@ -1,0 +1,20 @@
+---
+- name: Configure Jenkins plugins
+  hosts: service_jenkins
+  become: true
+  gather_facts: true
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+
+  pre_tasks:
+    - name: Wait for Jenkins VM
+      ansible.builtin.wait_for_connection:
+        timeout: 180
+
+  roles:
+    - role: jenkins_plugins
+
+  post_tasks:
+    - name: Confirm Jenkins VM remains reachable
+      ansible.builtin.ping:
