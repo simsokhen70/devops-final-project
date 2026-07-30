@@ -1,0 +1,38 @@
+---
+list all vm
+gcloud compute instances list \
+  --format="table(name,status,zone,machineType.basename(),networkInterfaces[0].networkIP,networkInterfaces[0].accessConfigs[0].natIP)"
+
+
+--- Verify the static IP addresses
+ansible-inventory \
+  -i inventories/gcp_compute.yml \
+  --graph  
+
+
+  --- 4. Test SSH access with Ansible
+  ansible \
+  -i inventories/gcp_compute.yml \
+  all \
+  -m ping
+
+
+
+
+  ---- For demo
+  ----- afer create vm success
+--- list all IP
+gcloud compute instances list \
+  --format="table(name,networkInterfaces[0].accessConfigs[0].natIP)"
+
+  ---- SSH
+  ssh -i ~/.ssh/id_ed25519 ansible@34.101.230.103
+ssh -i ~/.ssh/id_ed25519 ansible@34.128.87.16
+hostname
+whoami
+exit
+
+  ----ping 
+  ansible -i inventories/gcp_compute.yml all -m ping
+
+

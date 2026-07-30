@@ -1,0 +1,37 @@
+---
+- name: Create DevOps infrastructure on Google Cloud
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+
+  pre_tasks:
+    - name: Validate required variables
+      ansible.builtin.assert:
+        that:
+          - gcp_project_id | length > 0
+          - gcp_region | length > 0
+          - gcp_zone | length > 0
+          - allowed_ssh_cidr | length > 0
+          - gcp_region != "YOUR_REGION"
+          - gcp_zone != "YOUR_ZONE"
+          - allowed_ssh_cidr != "YOUR_PUBLIC_IP/32"
+        fail_msg: >-
+          Update gcp_region, gcp_zone and allowed_ssh_cidr
+          in group_vars/all.yml before continuing.
+
+    - name: Check SSH public key
+      ansible.builtin.stat:
+        path: "{{ ssh_public_key_file }}"
+      register: ssh_public_key
+
+    - name: Fail when SSH public key does not exist
+      ansible.builtin.assert:
+        that:
+          - ssh_public_key.stat.exists
+        fail_msg: "SSH public key was not found at {{ ssh_public_key_file }}"
+
+  roles:
+    - role: gcp_infrastructure

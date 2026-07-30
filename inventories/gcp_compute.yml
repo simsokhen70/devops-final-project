@@ -2,7 +2,7 @@
 plugin: google.cloud.gcp_compute
 
 projects:
-  - "project-a6c4f43c-9b5b-43d9-ba6"
+  - "project-a6c4f43d-9b5b-43d9-ba6"
 
 auth_kind: application
 
@@ -18,3 +18,5 @@ keyed_groups:
 
 compose:
   ansible_host: networkInterfaces[0].accessConfigs[0].natIP
+
+cache: false

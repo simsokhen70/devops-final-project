@@ -1,2 +1,334 @@
 ---
 # tasks file for roles/gcp_infrastructure
+- name: Create custom VPC network
+  google.cloud.gcp_compute_network:
+    name: "{{ gcp_network_name }}"
+    auto_create_subnetworks: false
+
+    routing_config:
+      routing_mode: REGIONAL
+
+    description: "VPC for DevOps final project"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+  register: devops_network
+
+- name: Create VPC subnet
+  google.cloud.gcp_compute_subnetwork:
+    name: "{{ gcp_subnet_name }}"
+    region: "{{ gcp_region }}"
+    network: "{{ devops_network }}"
+    ip_cidr_range: "{{ gcp_subnet_cidr }}"
+    private_ip_google_access: true
+    description: "Subnet for Jenkins, SonarQube and Nexus"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+  register: devops_subnet
+
+- name: Allow SSH from administrator public IP
+  google.cloud.gcp_compute_firewall:
+    name: "devops-allow-ssh"
+    network: "{{ devops_network }}"
+    direction: INGRESS
+    source_ranges:
+      - "{{ allowed_ssh_cidr }}"
+    target_tags:
+      - "devops-server"
+    allowed:
+      - ip_protocol: tcp
+        ports:
+          - "22"
+    description: "Allow SSH from the Ansible control machine"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+
+- name: Allow public HTTP and HTTPS
+  google.cloud.gcp_compute_firewall:
+    name: "devops-allow-web"
+    network: "{{ devops_network }}"
+    direction: INGRESS
+    source_ranges:
+      - "0.0.0.0/0"
+    target_tags:
+      - "web-server"
+    allowed:
+      - ip_protocol: tcp
+        ports:
+          - "80"
+          - "443"
+    description: "Allow public HTTP and HTTPS access"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+
+- name: Allow communication between project servers
+  google.cloud.gcp_compute_firewall:
+    name: "devops-allow-internal"
+    network: "{{ devops_network }}"
+    direction: INGRESS
+    source_ranges:
+      - "{{ gcp_subnet_cidr }}"
+    target_tags:
+      - "devops-server"
+    allowed:
+      - ip_protocol: all
+    description: "Allow internal communication inside project subnet"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+
+- name: Reserve Jenkins static public IP
+  google.cloud.gcp_compute_address:
+    name: "{{ jenkins_ip_name }}"
+    region: "{{ gcp_region }}"
+    address_type: EXTERNAL
+    network_tier: PREMIUM
+    description: "Static public IP for Jenkins"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+  register: jenkins_address
+
+- name: Reserve SonarQube static public IP
+  google.cloud.gcp_compute_address:
+    name: "{{ sonarqube_ip_name }}"
+    region: "{{ gcp_region }}"
+    address_type: EXTERNAL
+    network_tier: PREMIUM
+    description: "Static public IP for SonarQube"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+  register: sonarqube_address
+
+- name: Reserve Nexus static public IP
+  google.cloud.gcp_compute_address:
+    name: "{{ nexus_ip_name }}"
+    region: "{{ gcp_region }}"
+    address_type: EXTERNAL
+    network_tier: PREMIUM
+    description: "Static public IP for Nexus"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+  register: nexus_address
+
+
+- name: Create Jenkins boot disk
+  google.cloud.gcp_compute_disk:
+    name: "{{ jenkins_vm_name }}-boot"
+    size_gb: "{{ jenkins_disk_size }}"
+    type: "{{ gcp_disk_type }}"
+    source_image: "{{ gcp_source_image }}"
+    zone: "{{ gcp_zone }}"
+    labels:
+      environment: "final-project"
+      service: "jenkins"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+  register: jenkins_boot_disk
+
+- name: Create SonarQube boot disk
+  google.cloud.gcp_compute_disk:
+    name: "{{ sonarqube_vm_name }}-boot"
+    size_gb: "{{ sonarqube_disk_size }}"
+    type: "{{ gcp_disk_type }}"
+    source_image: "{{ gcp_source_image }}"
+    zone: "{{ gcp_zone }}"
+    labels:
+      environment: "final-project"
+      service: "sonarqube"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+  register: sonarqube_boot_disk
+
+- name: Create Nexus boot disk
+  google.cloud.gcp_compute_disk:
+    name: "{{ nexus_vm_name }}-boot"
+    size_gb: "{{ nexus_disk_size }}"
+    type: "{{ gcp_disk_type }}"
+    source_image: "{{ gcp_source_image }}"
+    zone: "{{ gcp_zone }}"
+    labels:
+      environment: "final-project"
+      service: "nexus"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+  register: nexus_boot_disk
+
+
+- name: Create Jenkins VM
+  google.cloud.gcp_compute_instance:
+    name: "{{ jenkins_vm_name }}"
+    machine_type: "{{ jenkins_machine_type }}"
+
+    disks:
+      - boot: true
+        auto_delete: false
+        source: "{{ jenkins_boot_disk }}"
+
+    network_interfaces:
+      - network: "{{ devops_network }}"
+        subnetwork: "{{ devops_subnet }}"
+        access_configs:
+          - name: "External NAT"
+            type: "ONE_TO_ONE_NAT"
+            nat_ip: "{{ jenkins_address }}"
+            network_tier: PREMIUM
+
+    metadata:
+      ssh-keys: "{{ ansible_user }}:{{ lookup('ansible.builtin.file', ssh_public_key_file) }}"
+
+    labels:
+      environment: "final-project"
+      managed_by: "ansible"
+      service: "jenkins"
+
+    tags:
+      items:
+        - "devops-server"
+        - "web-server"
+
+    scheduling:
+      automatic_restart: true
+      on_host_maintenance: MIGRATE
+      preemptible: false
+
+    deletion_protection: false
+    zone: "{{ gcp_zone }}"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+  register: jenkins_instance
+
+
+- name: Create SonarQube VM
+  google.cloud.gcp_compute_instance:
+    name: "{{ sonarqube_vm_name }}"
+    machine_type: "{{ sonarqube_machine_type }}"
+
+    disks:
+      - boot: true
+        auto_delete: false
+        source: "{{ sonarqube_boot_disk }}"
+
+    network_interfaces:
+      - network: "{{ devops_network }}"
+        subnetwork: "{{ devops_subnet }}"
+        access_configs:
+          - name: "External NAT"
+            type: "ONE_TO_ONE_NAT"
+            nat_ip: "{{ sonarqube_address }}"
+            network_tier: PREMIUM
+
+    metadata:
+      ssh-keys: "{{ ansible_user }}:{{ lookup('ansible.builtin.file', ssh_public_key_file) }}"
+
+    labels:
+      environment: "final-project"
+      managed_by: "ansible"
+      service: "sonarqube"
+
+    tags:
+      items:
+        - "devops-server"
+        - "web-server"
+
+    scheduling:
+      automatic_restart: true
+      on_host_maintenance: MIGRATE
+      preemptible: false
+
+    deletion_protection: false
+    zone: "{{ gcp_zone }}"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+  register: sonarqube_instance
+
+
+- name: Create Nexus VM
+  google.cloud.gcp_compute_instance:
+    name: "{{ nexus_vm_name }}"
+    machine_type: "{{ nexus_machine_type }}"
+
+    disks:
+      - boot: true
+        auto_delete: false
+        source: "{{ nexus_boot_disk }}"
+
+    network_interfaces:
+      - network: "{{ devops_network }}"
+        subnetwork: "{{ devops_subnet }}"
+        access_configs:
+          - name: "External NAT"
+            type: "ONE_TO_ONE_NAT"
+            nat_ip: "{{ nexus_address }}"
+            network_tier: PREMIUM
+
+    metadata:
+      ssh-keys: "{{ ansible_user }}:{{ lookup('ansible.builtin.file', ssh_public_key_file) }}"
+
+    labels:
+      environment: "final-project"
+      managed_by: "ansible"
+      service: "nexus"
+
+    tags:
+      items:
+        - "devops-server"
+        - "web-server"
+
+    scheduling:
+      automatic_restart: true
+      on_host_maintenance: MIGRATE
+      preemptible: false
+
+    deletion_protection: false
+    zone: "{{ gcp_zone }}"
+    project: "{{ gcp_project_id }}"
+    auth_kind: "{{ gcp_auth_kind }}"
+    state: present
+  register: nexus_instance
+
+- name: Wait for infrastructure to become accessible
+  when: not ansible_check_mode
+  block:
+    - name: Wait for Jenkins SSH
+      ansible.builtin.wait_for:
+        host: "{{ jenkins_address.address }}"
+        port: 22
+        delay: 10
+        timeout: 300
+        state: started
+
+    - name: Wait for SonarQube SSH
+      ansible.builtin.wait_for:
+        host: "{{ sonarqube_address.address }}"
+        port: 22
+        delay: 10
+        timeout: 300
+        state: started
+
+    - name: Wait for Nexus SSH
+      ansible.builtin.wait_for:
+        host: "{{ nexus_address.address }}"
+        port: 22
+        delay: 10
+        timeout: 300
+        state: started
+
+    - name: Display infrastructure summary
+      ansible.builtin.debug:
+        msg:
+          - "Infrastructure creation completed."
+          - "Jenkins IP: {{ jenkins_address.address }}"
+          - "SonarQube IP: {{ sonarqube_address.address }}"
+          - "Nexus IP: {{ nexus_address.address }}"
+          - "SSH user: {{ ansible_user }}"
