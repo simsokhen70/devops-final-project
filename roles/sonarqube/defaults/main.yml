@@ -1,2 +1,26 @@
 ---
-# defaults file for roles/sonarqube
+sonarqube_project_directory: "/opt/sonarqube"
+
+# Pinned official Community Build image
+sonarqube_image: "sonarqube:26.6.0.123539-community"
+sonarqube_postgres_image: "postgres:17-alpine"
+
+sonarqube_container_name: "sonarqube"
+sonarqube_postgres_container_name: "sonarqube-postgres"
+
+sonarqube_bind_address: "127.0.0.1"
+sonarqube_http_port: 9000
+
+sonarqube_db_name: "sonar"
+sonarqube_db_user: "sonar"
+
+sonarqube_vm_max_map_count: 524288
+sonarqube_fs_file_max: 131072
+sonarqube_nofile_limit: 131072
+sonarqube_nproc_limit: 8192
+
+# Suitable for an 8 GB student VM
+sonarqube_web_java_opts: "-Xms512m -Xmx1024m"
+sonarqube_ce_java_opts: "-Xms512m -Xmx1024m"
+sonarqube_search_java_opts: >-
+  -Xms1024m -Xmx1024m -XX:MaxDirectMemorySize=512m

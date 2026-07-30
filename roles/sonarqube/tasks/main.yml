@@ -1,2 +1,232 @@
 ---
-# tasks file for roles/sonarqube
+- name: Validate SonarQube variables
+  ansible.builtin.assert:
+    that:
+      - vault_sonarqube_db_password | default('') | length >= 20
+      - vault_sonarqube_admin_password | default('') | length >= 20
+    fail_msg: >-
+      Define strong vault_sonarqube_db_password and
+      vault_sonarqube_admin_password variables in
+      group_vars/vault.yml.
+
+- name: Validate available memory
+  ansible.builtin.assert:
+    that:
+      - ansible_memtotal_mb | int >= 3800
+    fail_msg: >-
+      SonarQube requires at least approximately 4 GB RAM.
+      This VM reports {{ ansible_memtotal_mb }} MB.
+    success_msg: >-
+      SonarQube VM has {{ ansible_memtotal_mb }} MB RAM.
+
+- name: Ensure Docker is running
+  ansible.builtin.systemd_service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Configure maximum virtual memory maps
+  ansible.posix.sysctl:
+    name: vm.max_map_count
+    value: "{{ sonarqube_vm_max_map_count }}"
+    state: present
+    sysctl_set: true
+    reload: true
+
+- name: Configure maximum host file handles
+  ansible.posix.sysctl:
+    name: fs.file-max
+    value: "{{ sonarqube_fs_file_max }}"
+    state: present
+    sysctl_set: true
+    reload: true
+
+- name: Reduce swap usage
+  ansible.posix.sysctl:
+    name: vm.swappiness
+    value: "1"
+    state: present
+    sysctl_set: true
+    reload: true
+
+- name: Create SonarQube project directory
+  ansible.builtin.file:
+    path: "{{ sonarqube_project_directory }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install SonarQube environment file
+  ansible.builtin.template:
+    src: sonarqube.env.j2
+    dest: "{{ sonarqube_project_directory }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Install SonarQube Compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ sonarqube_project_directory }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Validate Docker Compose configuration
+  ansible.builtin.command:
+    cmd: docker compose config --quiet
+    chdir: "{{ sonarqube_project_directory }}"
+  changed_when: false
+
+- name: Deploy PostgreSQL and SonarQube
+  community.docker.docker_compose_v2:
+    project_src: "{{ sonarqube_project_directory }}"
+    state: present
+    remove_orphans: true
+  register: sonarqube_compose_result
+
+- name: Wait for SonarQube system API
+  ansible.builtin.uri:
+    url: >-
+      http://127.0.0.1:{{ sonarqube_http_port }}/api/system/status
+    method: GET
+    return_content: true
+    status_code:
+      - 200
+      - 503
+  register: sonarqube_system_status
+  retries: 90
+  delay: 10
+  until:
+    - sonarqube_system_status.status | default(0) == 200
+    - sonarqube_system_status.json.status | default('') == 'UP'
+  failed_when: false
+
+- name: Fail when SonarQube did not become operational
+  ansible.builtin.assert:
+    that:
+      - sonarqube_system_status.status | default(0) == 200
+      - sonarqube_system_status.json.status | default('') == 'UP'
+    fail_msg: >-
+      SonarQube did not become operational.
+      Review logs with:
+      docker logs {{ sonarqube_container_name }}
+
+- name: Test configured administrator credentials
+  ansible.builtin.uri:
+    url: >-
+      http://127.0.0.1:{{ sonarqube_http_port
+      }}/api/authentication/validate
+    method: GET
+    url_username: admin
+    url_password: "{{ vault_sonarqube_admin_password }}"
+    force_basic_auth: true
+    return_content: true
+    status_code:
+      - 200
+      - 401
+  register: sonarqube_configured_auth
+  failed_when: false
+  no_log: true
+
+- name: Test default administrator credentials
+  ansible.builtin.uri:
+    url: >-
+      http://127.0.0.1:{{ sonarqube_http_port
+      }}/api/authentication/validate
+    method: GET
+    url_username: admin
+    url_password: admin
+    force_basic_auth: true
+    return_content: true
+    status_code:
+      - 200
+      - 401
+  register: sonarqube_default_auth
+  failed_when: false
+  no_log: true
+  when:
+    - not (
+        sonarqube_configured_auth.json.valid
+        | default(false)
+        | bool
+      )
+
+- name: Change default SonarQube administrator password
+  ansible.builtin.uri:
+    url: >-
+      http://127.0.0.1:{{ sonarqube_http_port
+      }}/api/users/change_password
+    method: POST
+    url_username: admin
+    url_password: admin
+    force_basic_auth: true
+    body_format: form-urlencoded
+    body:
+      login: admin
+      previousPassword: admin
+      password: "{{ vault_sonarqube_admin_password }}"
+    status_code:
+      - 204
+  no_log: true
+  when:
+    - not (
+        sonarqube_configured_auth.json.valid
+        | default(false)
+        | bool
+      )
+    - sonarqube_default_auth.json.valid
+      | default(false)
+      | bool
+
+- name: Verify SonarQube administrator credentials
+  ansible.builtin.uri:
+    url: >-
+      http://127.0.0.1:{{ sonarqube_http_port
+      }}/api/authentication/validate
+    method: GET
+    url_username: admin
+    url_password: "{{ vault_sonarqube_admin_password }}"
+    force_basic_auth: true
+    return_content: true
+    status_code: 200
+  register: sonarqube_final_auth
+  no_log: true
+
+- name: Confirm administrator authentication
+  ansible.builtin.assert:
+    that:
+      - sonarqube_final_auth.json.valid | default(false) | bool
+    fail_msg: >-
+      SonarQube is running, but the configured administrator
+      password could not be verified.
+
+- name: Retrieve PostgreSQL container information
+  community.docker.docker_container_info:
+    name: "{{ sonarqube_postgres_container_name }}"
+  register: sonarqube_postgres_info
+
+- name: Retrieve SonarQube container information
+  community.docker.docker_container_info:
+    name: "{{ sonarqube_container_name }}"
+  register: sonarqube_container_info
+
+- name: Verify containers are running
+  ansible.builtin.assert:
+    that:
+      - sonarqube_postgres_info.exists
+      - sonarqube_postgres_info.container.State.Running
+      - sonarqube_container_info.exists
+      - sonarqube_container_info.container.State.Running
+    fail_msg: "One or more SonarQube containers are not running."
+
+- name: Display SonarQube installation summary
+  ansible.builtin.debug:
+    msg:
+      - "SonarQube status: {{ sonarqube_system_status.json.status }}"
+      - "SonarQube container: running"
+      - "PostgreSQL container: running"
+      - "Local URL: http://127.0.0.1:{{ sonarqube_http_port }}"
+      - "Public access will be configured through Nginx and HTTPS later."

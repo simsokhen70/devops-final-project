@@ -1,0 +1,31 @@
+---
+- name: Deploy SonarQube and PostgreSQL
+  hosts: service_sonarqube
+  become: true
+  gather_facts: true
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+    - "{{ playbook_dir }}/../group_vars/vault.yml"
+
+  pre_tasks:
+    - name: Wait for SonarQube VM connection
+      ansible.builtin.wait_for_connection:
+        timeout: 180
+
+    - name: Display target machine
+      ansible.builtin.debug:
+        msg: >-
+          Deploying SonarQube and PostgreSQL on
+          {{ inventory_hostname }}
+
+  roles:
+    - role: sonarqube
+
+  post_tasks:
+    - name: Confirm SonarQube VM remains reachable
+      ansible.builtin.ping:
+
+    - name: Display completion message
+      ansible.builtin.debug:
+        msg: "Phase 7 completed on {{ inventory_hostname }}"

@@ -120,3 +120,19 @@ ansible service_jenkins \
 
 ------port jenkin - open jenkin
 (.venv) asus@DESKTOP-QGCT467:~/projects/devops-final-project$ ssh   -L 8080:127.0.0.1:8080   -i ~/.ssh/id_ed25519   ansible@34.128.78.239
+
+
+--- verify memory and disk
+ansible \
+  -i inventories/gcp_compute.yml \
+  service_sonarqube \
+  -m ansible.builtin.shell \
+  -a "free -h && df -h /"
+
+
+  ---strong password
+  (.venv) asus@DESKTOP-QGCT467:~/projects/devops-final-project$ python3 -c 'import secrets; print(secrets.token_urlsafe(32))'
+python3 -c 'import secrets; print(secrets.token_urlsafe(32))'
+
+ZKnYHilPJFci6PSPOWSI9XZTHlC8ATsjMf2koofYN9w
+pT2aK3r1RSTF9ofilJU4Rq4RN7UhqMSzGPhD8y_9fbk

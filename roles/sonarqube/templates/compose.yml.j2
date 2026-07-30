@@ -1,0 +1,93 @@
+---
+services:
+  postgres:
+    image: "{{ sonarqube_postgres_image }}"
+    container_name: "{{ sonarqube_postgres_container_name }}"
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - sonarqube_network
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+
+    shm_size: "128m"
+
+  sonarqube:
+    image: "{{ sonarqube_image }}"
+    container_name: "{{ sonarqube_container_name }}"
+    restart: unless-stopped
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    env_file:
+      - .env
+
+    environment:
+      SONAR_JDBC_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB}"
+      SONAR_JDBC_USERNAME: "${POSTGRES_USER}"
+      SONAR_JDBC_PASSWORD: "${POSTGRES_PASSWORD}"
+      SONAR_WEB_JAVAOPTS: "{{ sonarqube_web_java_opts }}"
+      SONAR_CE_JAVAOPTS: "{{ sonarqube_ce_java_opts }}"
+      SONAR_SEARCH_JAVAOPTS: "{{ sonarqube_search_java_opts }}"
+
+    ports:
+      - target: 9000
+        published: "{{ sonarqube_http_port }}"
+        host_ip: "{{ sonarqube_bind_address }}"
+        protocol: tcp
+
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+
+    networks:
+      - sonarqube_network
+
+    ulimits:
+      nofile:
+        soft: {{sonarqube_nofile_limit}}
+        hard: {{sonarqube_nofile_limit}}
+      nproc: {{sonarqube_nproc_limit}}
+
+networks:
+  sonarqube_network:
+
+volumes:
+  postgres_data:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
+
+
+
+--- verify sonarqube system status
+ansible \
+  -i inventories/gcp_compute.yml \
+  service_sonarqube \
+  --become \
+  -m ansible.builtin.shell \
+  -a "docker logs --tail 100 sonarqube-postgres"
+
+
+  ansible \
+  -i inventories/gcp_compute.yml \
+  service_sonarqube \
+  --become \
+  -m ansible.builtin.shell \
+  -a "docker logs --tail 200 sonarqube"
