@@ -1,2 +1,7 @@
 ---
-# defaults file for roles/portainer
+portainer_project_directory: "/opt/portainer"
+portainer_image: "portainer/portainer-ce:lts"
+
+# Bind only to localhost. Nginx can expose it later if required.
+portainer_bind_address: "127.0.0.1"
+portainer_https_port: 9443

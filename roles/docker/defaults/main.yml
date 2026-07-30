@@ -1,2 +1,27 @@
 ---
-# defaults file for roles/docker
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+docker_conflicting_packages:
+  - docker.io
+  - docker-compose
+  - docker-doc
+  - docker-buildx
+  - podman-docker
+  - containerd
+  - runc
+
+docker_users:
+  - "{{ ansible_user }}"
+
+docker_architecture_map:
+  x86_64: amd64
+  aarch64: arm64
+  armv7l: armhf
+
+docker_log_max_size: "10m"
+docker_log_max_files: "3"

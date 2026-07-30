@@ -1,0 +1,6 @@
+Types: deb
+URIs: https://download.docker.com/linux/debian
+Suites: {{ ansible_distribution_release }}
+Components: stable
+Architectures: {{ docker_architecture_map.get(ansible_architecture, ansible_architecture) }}
+Signed-By: /etc/apt/keyrings/docker.asc

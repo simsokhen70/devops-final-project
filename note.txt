@@ -59,3 +59,22 @@ exit
   -a "timedatectl show --property=Timezone --value"
 
 
+  --- verify docker version
+  ansible service_jenkins \
+  -m ansible.builtin.command \
+  -a "docker --version"
+
+ansible service_jenkins \
+  -m ansible.builtin.command \
+  -a "docker compose version"
+
+ansible service_jenkins \
+  -m ansible.builtin.command \
+  -a "docker ps"
+
+
+
+  ---- to verify all docker in all vm
+  ansible all \
+  -m ansible.builtin.shell \
+  -a 'docker --version && docker compose version && docker ps --format "{{"{{"}}.Names{{"}}"}}"'

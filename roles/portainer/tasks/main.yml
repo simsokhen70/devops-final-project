@@ -1,2 +1,54 @@
 ---
-# tasks file for roles/portainer
+- name: Create Portainer project directory
+  ansible.builtin.file:
+    path: "{{ portainer_project_directory }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Portainer Compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ portainer_project_directory }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: portainer_compose_file
+
+- name: Deploy Portainer with Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ portainer_project_directory }}"
+    state: present
+
+- name: Retrieve Portainer container information
+  community.docker.docker_container_info:
+    name: portainer
+  register: portainer_container
+
+- name: Verify Portainer container is running
+  ansible.builtin.assert:
+    that:
+      - portainer_container.exists
+      - portainer_container.container.State.Running
+    fail_msg: "Portainer is not running on {{ inventory_hostname }}"
+
+- name: Wait for Portainer HTTPS interface
+  ansible.builtin.uri:
+    url: "https://127.0.0.1:{{ portainer_https_port }}"
+    method: GET
+    validate_certs: false
+    status_code:
+      - 200
+      - 302
+      - 307
+  register: portainer_web_result
+  retries: 15
+  delay: 5
+  until: portainer_web_result.status in [200, 302, 307]
+
+- name: Display Portainer summary
+  ansible.builtin.debug:
+    msg:
+      - "Portainer is running on {{ inventory_hostname }}"
+      - "Local URL: https://127.0.0.1:{{ portainer_https_port }}"

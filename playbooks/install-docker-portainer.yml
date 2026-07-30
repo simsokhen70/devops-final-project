@@ -1,0 +1,30 @@
+---
+- name: Install Docker and Portainer on DevOps servers
+  hosts: service_jenkins:service_sonarqube:service_nexus
+  become: true
+  gather_facts: true
+  serial: 1
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+
+  pre_tasks:
+    - name: Wait for server connection
+      ansible.builtin.wait_for_connection:
+        timeout: 180
+
+    - name: Display current target
+      ansible.builtin.debug:
+        msg: "Installing Docker and Portainer on {{ inventory_hostname }}"
+
+  roles:
+    - role: docker
+    - role: portainer
+
+  post_tasks:
+    - name: Confirm server connection
+      ansible.builtin.ping:
+
+    - name: Display completion message
+      ansible.builtin.debug:
+        msg: "Docker and Portainer installation completed on {{ inventory_hostname }}"
