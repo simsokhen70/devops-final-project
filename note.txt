@@ -36,3 +36,26 @@ exit
   ansible -i inventories/gcp_compute.yml all -m ping
 
 
+  -- check zsh version
+  (.venv) asus@DESKTOP-QGCT467:~/projects/devops-final-project$ ansible \
+  -i inventories/gcp_compute.yml \
+  service_jenkins \
+  -m ansible.builtin.command \
+  -a "zsh --version"
+
+  ansible \
+  -i inventories/gcp_compute.yml \
+  service_jenkins \
+  -m ansible.builtin.shell \
+  -a "getent passwd ansible | cut -d: -f7"
+
+
+  ---check service_jenkins
+
+(.venv) asus@DESKTOP-QGCT467:~/projects/devops-final-project$ ansible \
+  -i inventories/gcp_compute.yml \
+  service_jenkins \
+  -m ansible.builtin.command \
+  -a "timedatectl show --property=Timezone --value"
+
+

@@ -1,0 +1,31 @@
+---
+- name: Apply common configuration to DevOps servers
+  hosts: service_jenkins:service_sonarqube:service_nexus
+  become: true
+  gather_facts: true
+
+  # Configure and reboot one server at a time.
+  serial: 1
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+
+  pre_tasks:
+    - name: Wait until SSH is available
+      ansible.builtin.wait_for_connection:
+        timeout: 180
+
+    - name: Display target server
+      ansible.builtin.debug:
+        msg: "Starting common configuration on {{ inventory_hostname }}"
+
+  roles:
+    - role: common
+
+  post_tasks:
+    - name: Confirm server is reachable after configuration
+      ansible.builtin.ping:
+
+    - name: Display completion message
+      ansible.builtin.debug:
+        msg: "Common configuration completed on {{ inventory_hostname }}"

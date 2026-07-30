@@ -1,2 +1,127 @@
 ---
-# tasks file for roles/common
+- name: Validate supported operating system
+  ansible.builtin.assert:
+    that:
+      - ansible_os_family == "Debian"
+    fail_msg: >-
+      The common role currently supports Debian-family systems only.
+      Detected: {{ ansible_distribution }} {{ ansible_distribution_version }}
+    success_msg: >-
+      Supported system detected:
+      {{ ansible_distribution }} {{ ansible_distribution_version }}
+
+- name: Update APT package cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Upgrade installed system packages
+  ansible.builtin.apt:
+    upgrade: dist
+
+- name: Install common administration packages
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+
+- name: Configure system timezone
+  community.general.timezone:
+    name: "{{ common_timezone }}"
+
+- name: Configure system hostname
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+    use: systemd
+
+- name: Configure hostname in /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s+'
+    line: "127.0.1.1 {{ inventory_hostname }}"
+    state: present
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Ensure administration user exists
+  ansible.builtin.user:
+    name: "{{ common_admin_user }}"
+    groups:
+      - sudo
+    append: true
+    create_home: true
+    shell: /usr/bin/zsh
+    state: present
+
+- name: Ensure administration SSH public key is installed
+  ansible.posix.authorized_key:
+    user: "{{ common_admin_user }}"
+    key: "{{ lookup('ansible.builtin.file', ssh_public_key_file) }}"
+    state: present
+    manage_dir: true
+    exclusive: false
+
+- name: Install Oh My Zsh
+  ansible.builtin.git:
+    repo: "https://github.com/ohmyzsh/ohmyzsh.git"
+    dest: "{{ common_admin_home }}/.oh-my-zsh"
+    version: master
+    depth: 1
+    update: false
+  become: true
+  become_user: "{{ common_admin_user }}"
+  environment:
+    HOME: "{{ common_admin_home }}"
+
+- name: Install administration user Zsh configuration
+  ansible.builtin.template:
+    src: zshrc.j2
+    dest: "{{ common_admin_home }}/.zshrc"
+    owner: "{{ common_admin_user }}"
+    group: "{{ common_admin_user }}"
+    mode: "0644"
+
+- name: Check whether a reboot is required
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: common_reboot_required
+
+- name: Reboot server when required
+  ansible.builtin.reboot:
+    msg: "Reboot initiated by the Ansible common role"
+    connect_timeout: 10
+    reboot_timeout: 600
+    pre_reboot_delay: 5
+    post_reboot_delay: 15
+    test_command: whoami
+  when:
+    - common_reboot_if_required | bool
+    - common_reboot_required.stat.exists
+
+- name: Collect final hostname
+  ansible.builtin.command:
+    cmd: hostname
+  register: common_hostname_result
+  changed_when: false
+
+- name: Collect final timezone
+  ansible.builtin.command:
+    cmd: timedatectl show --property=Timezone --value
+  register: common_timezone_result
+  changed_when: false
+
+- name: Check Zsh installation
+  ansible.builtin.command:
+    cmd: zsh --version
+  register: common_zsh_result
+  changed_when: false
+
+- name: Display common configuration summary
+  ansible.builtin.debug:
+    msg:
+      - "Host: {{ common_hostname_result.stdout }}"
+      - "Operating system: {{ ansible_distribution }} {{ ansible_distribution_version }}"
+      - "Timezone: {{ common_timezone_result.stdout }}"
+      - "Zsh: {{ common_zsh_result.stdout }}"
+      - "Administration user: {{ common_admin_user }}"

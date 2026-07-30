@@ -1,0 +1,22 @@
+# Managed by Ansible. Manual changes may be overwritten.
+
+export ZSH="{{ common_admin_home }}/.oh-my-zsh"
+
+ZSH_THEME="robbyrussell"
+
+plugins=(
+  git
+  sudo
+  history
+)
+
+source "$ZSH/oh-my-zsh.sh"
+
+export EDITOR="vim"
+export VISUAL="vim"
+
+alias ll="ls -alF"
+alias la="ls -A"
+alias l="ls -CF"
+alias update-system="sudo apt update && sudo apt upgrade"
+alias myip="curl -4 -s https://checkip.amazonaws.com"
