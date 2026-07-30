@@ -17,3 +17,5 @@ credentials/
 # Editor files
 .vscode/
 .idea/
+
+*.md

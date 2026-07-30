@@ -67,27 +67,10 @@ services:
 
 networks:
   sonarqube_network:
+    driver: bridge
 
 volumes:
   postgres_data:
   sonarqube_data:
   sonarqube_extensions:
   sonarqube_logs:
-
-
-
---- verify sonarqube system status
-ansible \
-  -i inventories/gcp_compute.yml \
-  service_sonarqube \
-  --become \
-  -m ansible.builtin.shell \
-  -a "docker logs --tail 100 sonarqube-postgres"
-
-
-  ansible \
-  -i inventories/gcp_compute.yml \
-  service_sonarqube \
-  --become \
-  -m ansible.builtin.shell \
-  -a "docker logs --tail 200 sonarqube"

@@ -1,0 +1,60 @@
+---
+# Phase 1: Validate the local Ansible controller
+- import_playbook: check-controller.yml
+
+# Phase 3: Create Google Cloud infrastructure
+- import_playbook: create-infrastructure.yml
+
+# Wait for Google Cloud to register the new VMs
+- name: Refresh Google Cloud dynamic inventory
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Wait for VM creation to settle
+      ansible.builtin.pause:
+        seconds: 30
+
+    - name: Refresh dynamic inventory
+      ansible.builtin.meta: refresh_inventory
+
+    - name: Verify all required inventory groups
+      ansible.builtin.assert:
+        that:
+          - groups['service_jenkins'] | default([]) | length == 1
+          - groups['service_sonarqube'] | default([]) | length == 1
+          - groups['service_nexus'] | default([]) | length == 1
+        fail_msg: >-
+          Dynamic inventory did not find all three VMs.
+          Check the GCP instances and inventories/gcp_compute.yml.
+
+    - name: Display discovered servers
+      ansible.builtin.debug:
+        msg:
+          - "Jenkins: {{ groups['service_jenkins'] }}"
+          - "SonarQube: {{ groups['service_sonarqube'] }}"
+          - "Nexus: {{ groups['service_nexus'] }}"
+          - "Portainer will run as a container on all three VMs."
+
+# Phase 4: Common server configuration
+- import_playbook: configure-servers.yml
+
+# Phase 5: Docker, Docker Compose and Portainer
+- import_playbook: install-docker-portainer.yml
+
+# Phase 6: Jenkins native installation
+- import_playbook: install-jenkins.yml
+
+# Phase 7: SonarQube with PostgreSQL
+- import_playbook: install-sonarqube.yml
+
+# Phase 8: Nexus native installation
+- import_playbook: install-nexus.yml
+
+# Phase 9: Nginx domains and HTTPS
+- import_playbook: configure-nginx.yml
+- import_playbook: configure-https.yml
+
+# Phase 10: Jenkins plugins
+- import_playbook: configure-jenkins-plugins.yml

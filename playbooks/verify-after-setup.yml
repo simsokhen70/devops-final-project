@@ -1,0 +1,591 @@
+---
+- name: Collect common status from every VM
+  hosts: all
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Check VM uptime
+      ansible.builtin.command:
+        cmd: uptime -p
+      register: audit_uptime
+      changed_when: false
+      failed_when: false
+
+    - name: Check root disk usage
+      ansible.builtin.shell:
+        cmd: df -h / | tail -n 1
+      register: audit_disk
+      changed_when: false
+      failed_when: false
+
+    - name: Check Docker version
+      ansible.builtin.command:
+        cmd: docker --version
+      register: audit_docker
+      changed_when: false
+      failed_when: false
+
+    - name: Check Docker Compose version
+      ansible.builtin.command:
+        cmd: docker compose version
+      register: audit_compose
+      changed_when: false
+      failed_when: false
+
+    - name: List running Docker containers
+      ansible.builtin.shell:
+        cmd: >-
+          docker ps --format
+          '{% raw %}{{.Names}} | {{.Image}} | {{.Status}} | {{.Ports}}{% endraw %}'
+      register: audit_containers
+      changed_when: false
+      failed_when: false
+
+    - name: Check Portainer container
+      ansible.builtin.shell:
+        cmd: >-
+          docker ps
+          --filter name=portainer
+          --format
+          '{% raw %}{{.Image}} | {{.Status}} | {{.Ports}}{% endraw %}'
+      register: audit_portainer
+      changed_when: false
+      failed_when: false
+
+    - name: Check Nginx service
+      ansible.builtin.command:
+        cmd: systemctl is-active nginx
+      register: audit_nginx
+      changed_when: false
+      failed_when: false
+
+    - name: Check Certbot renewal timer
+      ansible.builtin.command:
+        cmd: systemctl is-enabled certbot.timer
+      register: audit_certbot_timer
+      changed_when: false
+      failed_when: false
+
+    - name: Check Zsh version
+      ansible.builtin.command:
+        cmd: zsh --version
+      register: audit_zsh
+      changed_when: false
+      failed_when: false
+
+    - name: Check Oh My Zsh installation
+      ansible.builtin.stat:
+        path: /home/ansible/.oh-my-zsh
+      register: audit_oh_my_zsh
+
+    - name: List important listening ports
+      ansible.builtin.shell:
+        cmd: >-
+          ss -lnt |
+          awk 'NR == 1 ||
+          /:(22|80|443|8080|8081|8082|9000|9443)[[:space:]]/'
+      register: audit_ports
+      changed_when: false
+      failed_when: false
+
+    - name: Store common VM audit result
+      ansible.builtin.set_fact:
+        project_common_audit:
+          vm_name: "{{ inventory_hostname }}"
+          public_ip: >-
+            {{
+              ansible_host
+              | default(ansible_default_ipv4.address | default('unknown'))
+            }}
+          private_ip: >-
+            {{ ansible_default_ipv4.address | default('unknown') }}
+          operating_system: >-
+            {{ ansible_distribution }} {{ ansible_distribution_version }}
+          kernel: "{{ ansible_kernel }}"
+          architecture: "{{ ansible_architecture }}"
+          cpu_count: "{{ ansible_processor_vcpus | default('unknown') }}"
+          memory_mb: "{{ ansible_memtotal_mb | default('unknown') }}"
+          uptime: >-
+            {{ audit_uptime.stdout | default('unknown', true) }}
+          root_disk: >-
+            {{ audit_disk.stdout | default('unknown', true) }}
+          docker: >-
+            {{ audit_docker.stdout | default('not installed', true) }}
+          docker_compose: >-
+            {{ audit_compose.stdout | default('not installed', true) }}
+          portainer: >-
+            {{ audit_portainer.stdout | default('not running', true) }}
+          nginx: >-
+            {{ audit_nginx.stdout | default('not installed', true) }}
+          certbot_timer: >-
+            {{
+              audit_certbot_timer.stdout
+              | default('not enabled', true)
+            }}
+          zsh: >-
+            {{ audit_zsh.stdout | default('not installed', true) }}
+          oh_my_zsh: >-
+            {{
+              'installed'
+              if audit_oh_my_zsh.stat.exists
+              else 'not installed'
+            }}
+          running_containers: >-
+            {{ audit_containers.stdout_lines | default([]) }}
+          listening_ports: >-
+            {{ audit_ports.stdout_lines | default([]) }}
+
+
+- name: Collect Jenkins status
+  hosts: service_jenkins
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Check Jenkins service
+      ansible.builtin.command:
+        cmd: systemctl is-active jenkins
+      register: jenkins_service
+      changed_when: false
+      failed_when: false
+
+    - name: Read Jenkins version
+      ansible.builtin.shell:
+        cmd: >-
+          curl -sSI http://127.0.0.1:8080/login |
+          awk -F': ' 'tolower($1) == "x-jenkins" {print $2}' |
+          tr -d '\r'
+      register: jenkins_version
+      changed_when: false
+      failed_when: false
+
+    - name: Check Java version
+      ansible.builtin.command:
+        cmd: java -version
+      register: jenkins_java
+      changed_when: false
+      failed_when: false
+
+    - name: Check GitLab CLI
+      ansible.builtin.shell:
+        cmd: glab --version | head -n 1
+      register: jenkins_glab
+      changed_when: false
+      failed_when: false
+
+    - name: Check Ansible installation
+      ansible.builtin.shell:
+        cmd: ansible --version | head -n 1
+      register: jenkins_ansible
+      changed_when: false
+      failed_when: false
+
+    - name: Count installed Jenkins plugins
+      ansible.builtin.shell:
+        cmd: >-
+          find /var/lib/jenkins/plugins
+          -maxdepth 1
+          \( -name '*.jpi' -o -name '*.hpi' \)
+          2>/dev/null |
+          wc -l
+      register: jenkins_plugin_count
+      changed_when: false
+      failed_when: false
+
+    - name: Store Jenkins audit result
+      ansible.builtin.set_fact:
+        project_jenkins_audit:
+          service: >-
+            {{ jenkins_service.stdout | default('not running', true) }}
+          version: >-
+            {{ jenkins_version.stdout | default('unknown', true) }}
+          java: >-
+            {{
+              jenkins_java.stderr_lines
+              | default([])
+              | first
+              | default('not installed', true)
+            }}
+          glab: >-
+            {{ jenkins_glab.stdout | default('not installed', true) }}
+          ansible: >-
+            {{ jenkins_ansible.stdout | default('not installed', true) }}
+          plugin_count: >-
+            {{ jenkins_plugin_count.stdout | default('0', true) }}
+
+
+- name: Collect SonarQube status
+  hosts: service_sonarqube
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Check SonarQube system API
+      ansible.builtin.command:
+        cmd: curl -fsS http://127.0.0.1:9000/api/system/status
+      register: sonarqube_api
+      changed_when: false
+      failed_when: false
+
+    - name: Check SonarQube container
+      ansible.builtin.shell:
+        cmd: >-
+          docker inspect
+          --format='{% raw %}{{.State.Status}}{% endraw %}'
+          sonarqube
+      register: sonarqube_container
+      changed_when: false
+      failed_when: false
+
+    - name: Check PostgreSQL container
+      ansible.builtin.shell:
+        cmd: >-
+          docker inspect
+          --format='{% raw %}{{.State.Status}}{% endraw %}'
+          sonarqube-postgres
+      register: sonarqube_postgres
+      changed_when: false
+      failed_when: false
+
+    - name: Check PostgreSQL health
+      ansible.builtin.shell:
+        cmd: >-
+          docker inspect
+          --format='{% raw %}{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}{% endraw %}'
+          sonarqube-postgres
+      register: sonarqube_postgres_health
+      changed_when: false
+      failed_when: false
+
+    - name: Store SonarQube audit result
+      ansible.builtin.set_fact:
+        project_sonarqube_audit:
+          system_api: >-
+            {{ sonarqube_api.stdout | default('unavailable', true) }}
+          sonarqube_container: >-
+            {{
+              sonarqube_container.stdout
+              | default('not running', true)
+            }}
+          postgres_container: >-
+            {{
+              sonarqube_postgres.stdout
+              | default('not running', true)
+            }}
+          postgres_health: >-
+            {{
+              sonarqube_postgres_health.stdout
+              | default('unknown', true)
+            }}
+
+
+- name: Collect Nexus status
+  hosts: service_nexus
+  become: true
+  gather_facts: false
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/vault.yml"
+
+  tasks:
+    - name: Check Nexus systemd service
+      ansible.builtin.command:
+        cmd: systemctl is-active nexus
+      register: nexus_service
+      changed_when: false
+      failed_when: false
+
+    - name: Check Nexus status API
+      ansible.builtin.shell:
+        cmd: >-
+          curl -s
+          -o /dev/null
+          -w '%{http_code}'
+          http://127.0.0.1:8081/service/rest/v1/status
+      register: nexus_api
+      changed_when: false
+      failed_when: false
+
+    - name: Check Nexus Docker Registry connector
+      ansible.builtin.shell:
+        cmd: >-
+          curl -s
+          -o /dev/null
+          -w '%{http_code}'
+          http://127.0.0.1:8082/v2/
+      register: nexus_registry
+      changed_when: false
+      failed_when: false
+
+    - name: Retrieve Nexus repositories
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8081/service/rest/v1/repositories
+        method: GET
+        url_username: admin
+        url_password: "{{ vault_nexus_admin_password }}"
+        force_basic_auth: true
+        return_content: true
+        status_code: 200
+      register: nexus_repositories
+      failed_when: false
+      no_log: true
+
+    - name: Store Nexus audit result
+      ansible.builtin.set_fact:
+        project_nexus_audit:
+          service: >-
+            {{ nexus_service.stdout | default('not running', true) }}
+          status_api_code: >-
+            {{ nexus_api.stdout | default('unavailable', true) }}
+          registry_api_code: >-
+            {{ nexus_registry.stdout | default('unavailable', true) }}
+          repositories: >-
+            {{
+              nexus_repositories.json
+              | default([])
+              | map(attribute='name')
+              | list
+            }}
+
+
+- name: Create teacher demonstration report
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+
+  tasks:
+    - name: List all Google Cloud VMs
+      ansible.builtin.command:
+        argv:
+          - gcloud
+          - compute
+          - instances
+          - list
+          - "--project={{ gcp_project_id }}"
+          - >-
+            --format=table(name,zone.basename(),status,
+            machineType.basename(),
+            networkInterfaces[0].networkIP,
+            networkInterfaces[0].accessConfigs[0].natIP)
+      register: gcp_vm_list
+      changed_when: false
+      failed_when: false
+
+    - name: Test Jenkins public HTTPS endpoint
+      ansible.builtin.uri:
+        url: "https://{{ jenkins_domain }}/login"
+        method: GET
+        validate_certs: true
+        status_code:
+          - 200
+          - 403
+      register: jenkins_https
+      failed_when: false
+
+    - name: Test SonarQube public HTTPS endpoint
+      ansible.builtin.uri:
+        url: "https://{{ sonarqube_domain }}"
+        method: GET
+        validate_certs: true
+        status_code:
+          - 200
+          - 302
+      register: sonarqube_https
+      failed_when: false
+
+    - name: Test Nexus public HTTPS endpoint
+      ansible.builtin.uri:
+        url: "https://{{ nexus_domain }}"
+        method: GET
+        validate_certs: true
+        status_code:
+          - 200
+          - 301
+          - 302
+          - 401
+          - 403
+      register: nexus_https
+      failed_when: false
+
+    - name: Test Nexus Registry HTTPS endpoint
+      ansible.builtin.uri:
+        url: "https://{{ nexus_registry_domain }}/v2/"
+        method: GET
+        validate_certs: true
+        status_code:
+          - 200
+          - 401
+          - 403
+      register: registry_https
+      failed_when: false
+
+    - name: Create reports directory
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/../reports"
+        state: directory
+        mode: "0755"
+
+    - name: Build teacher demonstration report
+      ansible.builtin.set_fact:
+        teacher_report: |
+          ============================================================
+          DEVOPS FINAL PROJECT - INFRASTRUCTURE STATUS REPORT
+          ============================================================
+
+          GCP PROJECT
+          -----------
+          Project ID: {{ gcp_project_id }}
+          Region: {{ gcp_region }}
+          Zone: {{ gcp_zone }}
+
+          GOOGLE CLOUD VIRTUAL MACHINES
+          -----------------------------
+          {{ gcp_vm_list.stdout | default('Unable to list VMs') }}
+
+          PUBLIC HTTPS ENDPOINTS
+          ----------------------
+          Jenkins:
+            https://{{ jenkins_domain }}
+            HTTP status: {{ jenkins_https.status | default('unreachable') }}
+
+          SonarQube:
+            https://{{ sonarqube_domain }}
+            HTTP status: {{ sonarqube_https.status | default('unreachable') }}
+
+          Nexus:
+            https://{{ nexus_domain }}
+            HTTP status: {{ nexus_https.status | default('unreachable') }}
+
+          Nexus Docker Registry:
+            https://{{ nexus_registry_domain }}
+            HTTP status: {{ registry_https.status | default('unreachable') }}
+
+          ============================================================
+          COMMON VM REQUIREMENTS
+          ============================================================
+          {% for host in groups['all'] | default([]) %}
+          VM: {{ host }}
+          Public IP: {{ hostvars[host].project_common_audit.public_ip }}
+          Private IP: {{ hostvars[host].project_common_audit.private_ip }}
+          Operating system: {{ hostvars[host].project_common_audit.operating_system }}
+          Kernel: {{ hostvars[host].project_common_audit.kernel }}
+          Architecture: {{ hostvars[host].project_common_audit.architecture }}
+          CPU count: {{ hostvars[host].project_common_audit.cpu_count }}
+          Memory: {{ hostvars[host].project_common_audit.memory_mb }} MB
+          Uptime: {{ hostvars[host].project_common_audit.uptime }}
+          Root disk: {{ hostvars[host].project_common_audit.root_disk }}
+
+          Docker:
+            {{ hostvars[host].project_common_audit.docker }}
+
+          Docker Compose:
+            {{ hostvars[host].project_common_audit.docker_compose }}
+
+          Portainer:
+            {{ hostvars[host].project_common_audit.portainer }}
+
+          Nginx:
+            {{ hostvars[host].project_common_audit.nginx }}
+
+          Certbot renewal timer:
+            {{ hostvars[host].project_common_audit.certbot_timer }}
+
+          Zsh:
+            {{ hostvars[host].project_common_audit.zsh }}
+
+          Oh My Zsh:
+            {{ hostvars[host].project_common_audit.oh_my_zsh }}
+
+          Running containers:
+          {% for container in hostvars[host].project_common_audit.running_containers %}
+            - {{ container }}
+          {% else %}
+            - No running containers
+          {% endfor %}
+
+          Important listening ports:
+          {% for port in hostvars[host].project_common_audit.listening_ports %}
+            {{ port }}
+          {% else %}
+            No matching listening ports
+          {% endfor %}
+
+          ------------------------------------------------------------
+          {% endfor %}
+
+          ============================================================
+          JENKINS
+          ============================================================
+          {% for host in groups['service_jenkins'] | default([]) %}
+          VM: {{ host }}
+          Service: {{ hostvars[host].project_jenkins_audit.service }}
+          Jenkins version: {{ hostvars[host].project_jenkins_audit.version }}
+          Java: {{ hostvars[host].project_jenkins_audit.java }}
+          GitLab CLI: {{ hostvars[host].project_jenkins_audit.glab }}
+          Ansible: {{ hostvars[host].project_jenkins_audit.ansible }}
+          Installed plugin count: {{ hostvars[host].project_jenkins_audit.plugin_count }}
+          {% endfor %}
+
+          ============================================================
+          SONARQUBE AND POSTGRESQL
+          ============================================================
+          {% for host in groups['service_sonarqube'] | default([]) %}
+          VM: {{ host }}
+          SonarQube API: {{ hostvars[host].project_sonarqube_audit.system_api }}
+          SonarQube container: {{ hostvars[host].project_sonarqube_audit.sonarqube_container }}
+          PostgreSQL container: {{ hostvars[host].project_sonarqube_audit.postgres_container }}
+          PostgreSQL health: {{ hostvars[host].project_sonarqube_audit.postgres_health }}
+          {% endfor %}
+
+          ============================================================
+          NEXUS REPOSITORY
+          ============================================================
+          {% for host in groups['service_nexus'] | default([]) %}
+          VM: {{ host }}
+          Nexus service: {{ hostvars[host].project_nexus_audit.service }}
+          Nexus status API: HTTP {{ hostvars[host].project_nexus_audit.status_api_code }}
+          Docker Registry API: HTTP {{ hostvars[host].project_nexus_audit.registry_api_code }}
+
+          Nexus repositories:
+          {% for repository in hostvars[host].project_nexus_audit.repositories %}
+            - {{ repository }}
+          {% else %}
+            - Unable to retrieve repositories
+          {% endfor %}
+          {% endfor %}
+
+          ============================================================
+          EXPECTED RESULT
+          ============================================================
+          Jenkins service: active
+          SonarQube container: running
+          PostgreSQL container: running and healthy
+          Nexus service: active
+          Docker and Docker Compose: installed
+          Portainer: running
+          Nginx: active
+          HTTPS certificates: valid
+          Docker hosted repository: present
+          Helm hosted repository: present
+          ============================================================
+
+    - name: Save teacher demonstration report
+      ansible.builtin.copy:
+        content: "{{ teacher_report }}"
+        dest: >-
+          {{ playbook_dir }}/../reports/devops-project-status.txt
+        mode: "0644"
+
+    - name: Display teacher demonstration report
+      ansible.builtin.debug:
+        msg: "{{ teacher_report.split('\n') }}"
+
+    - name: Display report location
+      ansible.builtin.debug:
+        msg: >-
+          Report saved to
+          {{ playbook_dir }}/../reports/devops-project-status.txt

@@ -1,0 +1,411 @@
+(.venv) asus@DESKTOP-QGCT467:~/projects/devops-final-project$ ansible-playbook   -i inventories/gcp_compute.yml   playbooks/verify-after-setup.yml   --ask-vault-pass   -v
+Using /home/asus/projects/devops-final-project/ansible.cfg as config file
+Vault password: 
+Using inventory plugin 'ansible_collections.google.cloud.plugins.inventory.gcp_compute' to process inventory source '/home/asus/projects/devops-final-project/inventories/gcp_compute.yml'
+
+PLAY [Collect common status from every VM] *****************************************************************************************************************************************************************************
+[WARNING]: Found variable using reserved name: tags
+[WARNING]: Found variable using reserved name: name
+
+TASK [Gathering Facts] *************************************************************************************************************************************************************************************************
+ok: [jenkins-vm]
+ok: [sonarqube-vm]
+ok: [nexus-vm]
+
+TASK [Check VM uptime] *************************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": ["uptime", "-p"], "delta": "0:00:00.007303", "end": "2026-07-31 03:54:18.487981", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:18.480678", "stderr": "", "stderr_lines": [], "stdout": "up 1 hour, 8 minutes", "stdout_lines": ["up 1 hour, 8 minutes"]}
+ok: [nexus-vm] => {"changed": false, "cmd": ["uptime", "-p"], "delta": "0:00:00.004415", "end": "2026-07-31 03:54:18.581033", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:18.576618", "stderr": "", "stderr_lines": [], "stdout": "up 1 hour, 8 minutes", "stdout_lines": ["up 1 hour, 8 minutes"]}
+ok: [jenkins-vm] => {"changed": false, "cmd": ["uptime", "-p"], "delta": "0:00:00.004763", "end": "2026-07-31 03:54:18.695893", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:18.691130", "stderr": "", "stderr_lines": [], "stdout": "up 1 hour, 9 minutes", "stdout_lines": ["up 1 hour, 9 minutes"]}
+
+TASK [Check root disk usage] *******************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": "df -h / | tail -n 1", "delta": "0:00:00.008008", "end": "2026-07-31 03:54:20.556423", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:20.548415", "stderr": "", "stderr_lines": [], "stdout": "/dev/sda1        40G  7.0G   31G  19% /", "stdout_lines": ["/dev/sda1        40G  7.0G   31G  19% /"]}
+ok: [nexus-vm] => {"changed": false, "cmd": "df -h / | tail -n 1", "delta": "0:00:00.004764", "end": "2026-07-31 03:54:20.650968", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:20.646204", "stderr": "", "stderr_lines": [], "stdout": "/dev/sda1        49G  4.6G   43G  10% /", "stdout_lines": ["/dev/sda1        49G  4.6G   43G  10% /"]}
+ok: [jenkins-vm] => {"changed": false, "cmd": "df -h / | tail -n 1", "delta": "0:00:00.005210", "end": "2026-07-31 03:54:20.756484", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:20.751274", "stderr": "", "stderr_lines": [], "stdout": "/dev/sda1        30G  5.3G   23G  19% /", "stdout_lines": ["/dev/sda1        30G  5.3G   23G  19% /"]}
+
+TASK [Check Docker version] ********************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": ["docker", "--version"], "delta": "0:00:00.050003", "end": "2026-07-31 03:54:22.579261", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:22.529258", "stderr": "", "stderr_lines": [], "stdout": "Docker version 29.6.2, build dfc4efb", "stdout_lines": ["Docker version 29.6.2, build dfc4efb"]}
+ok: [nexus-vm] => {"changed": false, "cmd": ["docker", "--version"], "delta": "0:00:00.017291", "end": "2026-07-31 03:54:22.662231", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:22.644940", "stderr": "", "stderr_lines": [], "stdout": "Docker version 29.6.2, build dfc4efb", "stdout_lines": ["Docker version 29.6.2, build dfc4efb"]}
+ok: [jenkins-vm] => {"changed": false, "cmd": ["docker", "--version"], "delta": "0:00:00.017292", "end": "2026-07-31 03:54:22.689770", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:22.672478", "stderr": "", "stderr_lines": [], "stdout": "Docker version 29.6.2, build dfc4efb", "stdout_lines": ["Docker version 29.6.2, build dfc4efb"]}
+
+TASK [Check Docker Compose version] ************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": ["docker", "compose", "version"], "delta": "0:00:00.055171", "end": "2026-07-31 03:54:24.467763", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:24.412592", "stderr": "", "stderr_lines": [], "stdout": "Docker Compose version v5.3.1", "stdout_lines": ["Docker Compose version v5.3.1"]}
+ok: [nexus-vm] => {"changed": false, "cmd": ["docker", "compose", "version"], "delta": "0:00:00.044295", "end": "2026-07-31 03:54:24.641287", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:24.596992", "stderr": "", "stderr_lines": [], "stdout": "Docker Compose version v5.3.1", "stdout_lines": ["Docker Compose version v5.3.1"]}
+ok: [jenkins-vm] => {"changed": false, "cmd": ["docker", "compose", "version"], "delta": "0:00:00.046513", "end": "2026-07-31 03:54:24.678561", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:24.632048", "stderr": "", "stderr_lines": [], "stdout": "Docker Compose version v5.3.1", "stdout_lines": ["Docker Compose version v5.3.1"]}
+
+TASK [List running Docker containers] **********************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": "docker ps --format '{{.Names}} | {{.Image}} | {{.Status}} | {{.Ports}}'", "delta": "0:00:00.068777", "end": "2026-07-31 03:54:26.538058", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:26.469281", "stderr": "", "stderr_lines": [], "stdout": "sonarqube | sonarqube:26.6.0.123539-community | Up 31 minutes | 127.0.0.1:9000->9000/tcp\nsonarqube-postgres | postgres:17-alpine | Up 31 minutes (healthy) | 5432/tcp\nportainer | portainer/portainer-ce:lts | Up 43 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp", "stdout_lines": ["sonarqube | sonarqube:26.6.0.123539-community | Up 31 minutes | 127.0.0.1:9000->9000/tcp", "sonarqube-postgres | postgres:17-alpine | Up 31 minutes (healthy) | 5432/tcp", "portainer | portainer/portainer-ce:lts | Up 43 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp"]}
+ok: [nexus-vm] => {"changed": false, "cmd": "docker ps --format '{{.Names}} | {{.Image}} | {{.Status}} | {{.Ports}}'", "delta": "0:00:00.034355", "end": "2026-07-31 03:54:26.617156", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:26.582801", "stderr": "", "stderr_lines": [], "stdout": "portainer | portainer/portainer-ce:lts | Up 41 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp", "stdout_lines": ["portainer | portainer/portainer-ce:lts | Up 41 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp"]}
+ok: [jenkins-vm] => {"changed": false, "cmd": "docker ps --format '{{.Names}} | {{.Image}} | {{.Status}} | {{.Ports}}'", "delta": "0:00:00.034574", "end": "2026-07-31 03:54:26.715597", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:26.681023", "stderr": "", "stderr_lines": [], "stdout": "portainer | portainer/portainer-ce:lts | Up 44 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp", "stdout_lines": ["portainer | portainer/portainer-ce:lts | Up 44 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp"]}
+
+TASK [Check Portainer container] ***************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": "docker ps --filter name=portainer --format '{{.Image}} | {{.Status}} | {{.Ports}}'", "delta": "0:00:00.034405", "end": "2026-07-31 03:54:28.575656", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:28.541251", "stderr": "", "stderr_lines": [], "stdout": "portainer/portainer-ce:lts | Up 43 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp", "stdout_lines": ["portainer/portainer-ce:lts | Up 43 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp"]}
+ok: [nexus-vm] => {"changed": false, "cmd": "docker ps --filter name=portainer --format '{{.Image}} | {{.Status}} | {{.Ports}}'", "delta": "0:00:00.033658", "end": "2026-07-31 03:54:28.678582", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:28.644924", "stderr": "", "stderr_lines": [], "stdout": "portainer/portainer-ce:lts | Up 41 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp", "stdout_lines": ["portainer/portainer-ce:lts | Up 41 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp"]}
+ok: [jenkins-vm] => {"changed": false, "cmd": "docker ps --filter name=portainer --format '{{.Image}} | {{.Status}} | {{.Ports}}'", "delta": "0:00:00.036884", "end": "2026-07-31 03:54:28.721293", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:28.684409", "stderr": "", "stderr_lines": [], "stdout": "portainer/portainer-ce:lts | Up 44 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp", "stdout_lines": ["portainer/portainer-ce:lts | Up 44 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp"]}
+
+TASK [Check Nginx service] *********************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": ["systemctl", "is-active", "nginx"], "delta": "0:00:00.008281", "end": "2026-07-31 03:54:30.552682", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:30.544401", "stderr": "", "stderr_lines": [], "stdout": "active", "stdout_lines": ["active"]}
+ok: [nexus-vm] => {"changed": false, "cmd": ["systemctl", "is-active", "nginx"], "delta": "0:00:00.008395", "end": "2026-07-31 03:54:30.657938", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:30.649543", "stderr": "", "stderr_lines": [], "stdout": "active", "stdout_lines": ["active"]}
+ok: [jenkins-vm] => {"changed": false, "cmd": ["systemctl", "is-active", "nginx"], "delta": "0:00:00.009706", "end": "2026-07-31 03:54:30.685084", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:30.675378", "stderr": "", "stderr_lines": [], "stdout": "active", "stdout_lines": ["active"]}
+
+TASK [Check Certbot renewal timer] *************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": ["systemctl", "is-enabled", "certbot.timer"], "delta": "0:00:00.008883", "end": "2026-07-31 03:54:32.536012", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:32.527129", "stderr": "", "stderr_lines": [], "stdout": "enabled", "stdout_lines": ["enabled"]}
+ok: [nexus-vm] => {"changed": false, "cmd": ["systemctl", "is-enabled", "certbot.timer"], "delta": "0:00:00.008855", "end": "2026-07-31 03:54:32.651790", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:32.642935", "stderr": "", "stderr_lines": [], "stdout": "enabled", "stdout_lines": ["enabled"]}
+ok: [jenkins-vm] => {"changed": false, "cmd": ["systemctl", "is-enabled", "certbot.timer"], "delta": "0:00:00.009908", "end": "2026-07-31 03:54:32.659704", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:32.649796", "stderr": "", "stderr_lines": [], "stdout": "enabled", "stdout_lines": ["enabled"]}
+
+TASK [Check Zsh version] ***********************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": ["zsh", "--version"], "delta": "0:00:00.004005", "end": "2026-07-31 03:54:34.396037", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:34.392032", "stderr": "", "stderr_lines": [], "stdout": "zsh 5.9 (x86_64-debian-linux-gnu)", "stdout_lines": ["zsh 5.9 (x86_64-debian-linux-gnu)"]}
+ok: [nexus-vm] => {"changed": false, "cmd": ["zsh", "--version"], "delta": "0:00:00.004115", "end": "2026-07-31 03:54:34.563057", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:34.558942", "stderr": "", "stderr_lines": [], "stdout": "zsh 5.9 (x86_64-debian-linux-gnu)", "stdout_lines": ["zsh 5.9 (x86_64-debian-linux-gnu)"]}
+ok: [jenkins-vm] => {"changed": false, "cmd": ["zsh", "--version"], "delta": "0:00:00.004304", "end": "2026-07-31 03:54:34.593943", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:34.589639", "stderr": "", "stderr_lines": [], "stdout": "zsh 5.9 (x86_64-debian-linux-gnu)", "stdout_lines": ["zsh 5.9 (x86_64-debian-linux-gnu)"]}
+
+TASK [Check Oh My Zsh installation] ************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "stat": {"atime": 1785441913.4170923, "attr_flags": "e", "attributes": ["extents"], "block_size": 4096, "blocks": 8, "charset": "binary", "ctime": 1785441914.7451012, "dev": 2049, "device_type": 0, "executable": true, "exists": true, "gid": 1003, "gr_name": "ansible", "inode": 395589, "isblk": false, "ischr": false, "isdir": true, "isfifo": false, "isgid": false, "islnk": false, "isreg": false, "issock": false, "isuid": false, "mimetype": "inode/directory", "mode": "0755", "mtime": 1785441914.7451012, "nlink": 13, "path": "/home/ansible/.oh-my-zsh", "pw_name": "ansible", "readable": true, "rgrp": true, "roth": true, "rusr": true, "size": 4096, "uid": 1000, "version": "2983624122", "wgrp": false, "woth": false, "writeable": true, "wusr": true, "xgrp": true, "xoth": true, "xusr": true}}
+ok: [nexus-vm] => {"changed": false, "stat": {"atime": 1785442056.210942, "attr_flags": "e", "attributes": ["extents"], "block_size": 4096, "blocks": 8, "charset": "binary", "ctime": 1785442057.3109884, "dev": 2049, "device_type": 0, "executable": true, "exists": true, "gid": 1003, "gr_name": "ansible", "inode": 663263, "isblk": false, "ischr": false, "isdir": true, "isfifo": false, "isgid": false, "islnk": false, "isreg": false, "issock": false, "isuid": false, "mimetype": "inode/directory", "mode": "0755", "mtime": 1785442057.3109884, "nlink": 13, "path": "/home/ansible/.oh-my-zsh", "pw_name": "ansible", "readable": true, "rgrp": true, "roth": true, "rusr": true, "size": 4096, "uid": 1000, "version": "1970070391", "wgrp": false, "woth": false, "writeable": true, "wusr": true, "xgrp": true, "xoth": true, "xusr": true}}
+ok: [jenkins-vm] => {"changed": false, "stat": {"atime": 1785441769.957121, "attr_flags": "e", "attributes": ["extents"], "block_size": 4096, "blocks": 8, "charset": "binary", "ctime": 1785441771.2571306, "dev": 2049, "device_type": 0, "executable": true, "exists": true, "gid": 1004, "gr_name": "ansible", "inode": 395427, "isblk": false, "ischr": false, "isdir": true, "isfifo": false, "isgid": false, "islnk": false, "isreg": false, "issock": false, "isuid": false, "mimetype": "inode/directory", "mode": "0755", "mtime": 1785441771.2571306, "nlink": 13, "path": "/home/ansible/.oh-my-zsh", "pw_name": "ansible", "readable": true, "rgrp": true, "roth": true, "rusr": true, "size": 4096, "uid": 1001, "version": "2477218653", "wgrp": false, "woth": false, "writeable": true, "wusr": true, "xgrp": true, "xoth": true, "xusr": true}}
+
+TASK [List important listening ports] **********************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": "ss -lnt | awk 'NR == 1 || /:(22|80|443|8080|8081|8082|9000|9443)[[:space:]]/'", "delta": "0:00:00.011844", "end": "2026-07-31 03:54:38.354557", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:38.342713", "stderr": "", "stderr_lines": [], "stdout": "State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess\nLISTEN 0      511          0.0.0.0:80        0.0.0.0:*          \nLISTEN 0      128          0.0.0.0:22        0.0.0.0:*          \nLISTEN 0      511          0.0.0.0:443       0.0.0.0:*          \nLISTEN 0      4096       127.0.0.1:9443      0.0.0.0:*          \nLISTEN 0      4096       127.0.0.1:9000      0.0.0.0:*          \nLISTEN 0      511             [::]:80           [::]:*          \nLISTEN 0      128             [::]:22           [::]:*          \nLISTEN 0      511             [::]:443          [::]:*          ", "stdout_lines": ["State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess", "LISTEN 0      511          0.0.0.0:80        0.0.0.0:*          ", "LISTEN 0      128          0.0.0.0:22        0.0.0.0:*          ", "LISTEN 0      511          0.0.0.0:443       0.0.0.0:*          ", "LISTEN 0      4096       127.0.0.1:9443      0.0.0.0:*          ", "LISTEN 0      4096       127.0.0.1:9000      0.0.0.0:*          ", "LISTEN 0      511             [::]:80           [::]:*          ", "LISTEN 0      128             [::]:22           [::]:*          ", "LISTEN 0      511             [::]:443          [::]:*          "]}
+ok: [nexus-vm] => {"changed": false, "cmd": "ss -lnt | awk 'NR == 1 || /:(22|80|443|8080|8081|8082|9000|9443)[[:space:]]/'", "delta": "0:00:00.009528", "end": "2026-07-31 03:54:38.536165", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:38.526637", "stderr": "", "stderr_lines": [], "stdout": "State  Recv-Q Send-Q      Local Address:Port Peer Address:PortProcess\nLISTEN 0      511               0.0.0.0:443       0.0.0.0:*          \nLISTEN 0      511               0.0.0.0:80        0.0.0.0:*          \nLISTEN 0      4096            127.0.0.1:9443      0.0.0.0:*          \nLISTEN 0      128               0.0.0.0:22        0.0.0.0:*          \nLISTEN 0      511                  [::]:443          [::]:*          \nLISTEN 0      511                  [::]:80           [::]:*          \nLISTEN 0      128                  [::]:22           [::]:*          \nLISTEN 0      50     [::ffff:127.0.0.1]:8082            *:*          \nLISTEN 0      50     [::ffff:127.0.0.1]:8081            *:*          ", "stdout_lines": ["State  Recv-Q Send-Q      Local Address:Port Peer Address:PortProcess", "LISTEN 0      511               0.0.0.0:443       0.0.0.0:*          ", "LISTEN 0      511               0.0.0.0:80        0.0.0.0:*          ", "LISTEN 0      4096            127.0.0.1:9443      0.0.0.0:*          ", "LISTEN 0      128               0.0.0.0:22        0.0.0.0:*          ", "LISTEN 0      511                  [::]:443          [::]:*          ", "LISTEN 0      511                  [::]:80           [::]:*          ", "LISTEN 0      128                  [::]:22           [::]:*          ", "LISTEN 0      50     [::ffff:127.0.0.1]:8082            *:*          ", "LISTEN 0      50     [::ffff:127.0.0.1]:8081            *:*          "]}
+ok: [jenkins-vm] => {"changed": false, "cmd": "ss -lnt | awk 'NR == 1 || /:(22|80|443|8080|8081|8082|9000|9443)[[:space:]]/'", "delta": "0:00:00.009459", "end": "2026-07-31 03:54:38.553382", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:38.543923", "stderr": "", "stderr_lines": [], "stdout": "State  Recv-Q Send-Q      Local Address:Port Peer Address:PortProcess\nLISTEN 0      4096            127.0.0.1:9443      0.0.0.0:*          \nLISTEN 0      511               0.0.0.0:443       0.0.0.0:*          \nLISTEN 0      128               0.0.0.0:22        0.0.0.0:*          \nLISTEN 0      511               0.0.0.0:80        0.0.0.0:*          \nLISTEN 0      511                  [::]:443          [::]:*          \nLISTEN 0      128                  [::]:22           [::]:*          \nLISTEN 0      511                  [::]:80           [::]:*          \nLISTEN 0      50     [::ffff:127.0.0.1]:8080            *:*          ", "stdout_lines": ["State  Recv-Q Send-Q      Local Address:Port Peer Address:PortProcess", "LISTEN 0      4096            127.0.0.1:9443      0.0.0.0:*          ", "LISTEN 0      511               0.0.0.0:443       0.0.0.0:*          ", "LISTEN 0      128               0.0.0.0:22        0.0.0.0:*          ", "LISTEN 0      511               0.0.0.0:80        0.0.0.0:*          ", "LISTEN 0      511                  [::]:443          [::]:*          ", "LISTEN 0      128                  [::]:22           [::]:*          ", "LISTEN 0      511                  [::]:80           [::]:*          ", "LISTEN 0      50     [::ffff:127.0.0.1]:8080            *:*          "]}
+
+TASK [Store common VM audit result] ************************************************************************************************************************************************************************************
+ok: [jenkins-vm] => {"ansible_facts": {"project_common_audit": {"architecture": "x86_64", "certbot_timer": "enabled", "cpu_count": "2", "docker": "Docker version 29.6.2, build dfc4efb", "docker_compose": "Docker Compose version v5.3.1", "kernel": "6.1.0-51-cloud-amd64", "listening_ports": ["State  Recv-Q Send-Q      Local Address:Port Peer Address:PortProcess", "LISTEN 0      4096            127.0.0.1:9443      0.0.0.0:*          ", "LISTEN 0      511               0.0.0.0:443       0.0.0.0:*          ", "LISTEN 0      128               0.0.0.0:22        0.0.0.0:*          ", "LISTEN 0      511               0.0.0.0:80        0.0.0.0:*          ", "LISTEN 0      511                  [::]:443          [::]:*          ", "LISTEN 0      128                  [::]:22           [::]:*          ", "LISTEN 0      511                  [::]:80           [::]:*          ", "LISTEN 0      50     [::ffff:127.0.0.1]:8080            *:*          "], "memory_mb": "7950", "nginx": "active", "oh_my_zsh": "installed", "operating_system": "Debian 12.15", "portainer": "portainer/portainer-ce:lts | Up 44 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp", "private_ip": "10.10.0.2", "public_ip": "34.128.78.239", "root_disk": "/dev/sda1        30G  5.3G   23G  19% /", "running_containers": ["portainer | portainer/portainer-ce:lts | Up 44 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp"], "uptime": "up 1 hour, 9 minutes", "vm_name": "jenkins-vm", "zsh": "zsh 5.9 (x86_64-debian-linux-gnu)"}}, "changed": false}
+ok: [nexus-vm] => {"ansible_facts": {"project_common_audit": {"architecture": "x86_64", "certbot_timer": "enabled", "cpu_count": "2", "docker": "Docker version 29.6.2, build dfc4efb", "docker_compose": "Docker Compose version v5.3.1", "kernel": "6.1.0-51-cloud-amd64", "listening_ports": ["State  Recv-Q Send-Q      Local Address:Port Peer Address:PortProcess", "LISTEN 0      511               0.0.0.0:443       0.0.0.0:*          ", "LISTEN 0      511               0.0.0.0:80        0.0.0.0:*          ", "LISTEN 0      4096            127.0.0.1:9443      0.0.0.0:*          ", "LISTEN 0      128               0.0.0.0:22        0.0.0.0:*          ", "LISTEN 0      511                  [::]:443          [::]:*          ", "LISTEN 0      511                  [::]:80           [::]:*          ", "LISTEN 0      128                  [::]:22           [::]:*          ", "LISTEN 0      50     [::ffff:127.0.0.1]:8082            *:*          ", "LISTEN 0      50     [::ffff:127.0.0.1]:8081            *:*          "], "memory_mb": "7950", "nginx": "active", "oh_my_zsh": "installed", "operating_system": "Debian 12.15", "portainer": "portainer/portainer-ce:lts | Up 41 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp", "private_ip": "10.10.0.4", "public_ip": "34.128.87.16", "root_disk": "/dev/sda1        49G  4.6G   43G  10% /", "running_containers": ["portainer | portainer/portainer-ce:lts | Up 41 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp"], "uptime": "up 1 hour, 8 minutes", "vm_name": "nexus-vm", "zsh": "zsh 5.9 (x86_64-debian-linux-gnu)"}}, "changed": false}
+ok: [sonarqube-vm] => {"ansible_facts": {"project_common_audit": {"architecture": "x86_64", "certbot_timer": "enabled", "cpu_count": "2", "docker": "Docker version 29.6.2, build dfc4efb", "docker_compose": "Docker Compose version v5.3.1", "kernel": "6.1.0-51-cloud-amd64", "listening_ports": ["State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess", "LISTEN 0      511          0.0.0.0:80        0.0.0.0:*          ", "LISTEN 0      128          0.0.0.0:22        0.0.0.0:*          ", "LISTEN 0      511          0.0.0.0:443       0.0.0.0:*          ", "LISTEN 0      4096       127.0.0.1:9443      0.0.0.0:*          ", "LISTEN 0      4096       127.0.0.1:9000      0.0.0.0:*          ", "LISTEN 0      511             [::]:80           [::]:*          ", "LISTEN 0      128             [::]:22           [::]:*          ", "LISTEN 0      511             [::]:443          [::]:*          "], "memory_mb": "7950", "nginx": "active", "oh_my_zsh": "installed", "operating_system": "Debian 12.15", "portainer": "portainer/portainer-ce:lts | Up 43 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp", "private_ip": "10.10.0.3", "public_ip": "34.101.230.103", "root_disk": "/dev/sda1        40G  7.0G   31G  19% /", "running_containers": ["sonarqube | sonarqube:26.6.0.123539-community | Up 31 minutes | 127.0.0.1:9000->9000/tcp", "sonarqube-postgres | postgres:17-alpine | Up 31 minutes (healthy) | 5432/tcp", "portainer | portainer/portainer-ce:lts | Up 43 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp"], "uptime": "up 1 hour, 8 minutes", "vm_name": "sonarqube-vm", "zsh": "zsh 5.9 (x86_64-debian-linux-gnu)"}}, "changed": false}
+
+PLAY [Collect Jenkins status] ******************************************************************************************************************************************************************************************
+
+TASK [Check Jenkins service] *******************************************************************************************************************************************************************************************
+ok: [jenkins-vm] => {"changed": false, "cmd": ["systemctl", "is-active", "jenkins"], "delta": "0:00:00.008816", "end": "2026-07-31 03:54:40.610274", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:40.601458", "stderr": "", "stderr_lines": [], "stdout": "active", "stdout_lines": ["active"]}
+
+TASK [Read Jenkins version] ********************************************************************************************************************************************************************************************
+ok: [jenkins-vm] => {"changed": false, "cmd": "curl -sSI http://127.0.0.1:8080/login | awk -F': ' 'tolower($1) == \"x-jenkins\" {print $2}' | tr -d '\\r'", "delta": "0:00:00.103744", "end": "2026-07-31 03:54:42.610723", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:42.506979", "stderr": "", "stderr_lines": [], "stdout": "2.568.1", "stdout_lines": ["2.568.1"]}
+
+TASK [Check Java version] **********************************************************************************************************************************************************************************************
+ok: [jenkins-vm] => {"changed": false, "cmd": ["java", "-version"], "delta": "0:00:00.040475", "end": "2026-07-31 03:54:44.671944", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:44.631469", "stderr": "openjdk version \"21.0.12\" 2026-07-21 LTS\nOpenJDK Runtime Environment Temurin-21.0.12+8 (build 21.0.12+8-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.12+8 (build 21.0.12+8-LTS, mixed mode, sharing)", "stderr_lines": ["openjdk version \"21.0.12\" 2026-07-21 LTS", "OpenJDK Runtime Environment Temurin-21.0.12+8 (build 21.0.12+8-LTS)", "OpenJDK 64-Bit Server VM Temurin-21.0.12+8 (build 21.0.12+8-LTS, mixed mode, sharing)"], "stdout": "", "stdout_lines": []}
+
+TASK [Check GitLab CLI] ************************************************************************************************************************************************************************************************
+ok: [jenkins-vm] => {"changed": false, "cmd": "glab --version | head -n 1", "delta": "0:00:00.038612", "end": "2026-07-31 03:54:46.702604", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:46.663992", "stderr": "", "stderr_lines": [], "stdout": "glab 1.109.0 (757294c0)", "stdout_lines": ["glab 1.109.0 (757294c0)"]}
+
+TASK [Check Ansible installation] **************************************************************************************************************************************************************************************
+ok: [jenkins-vm] => {"changed": false, "cmd": "ansible --version | head -n 1", "delta": "0:00:00.363278", "end": "2026-07-31 03:54:48.977763", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:48.614485", "stderr": "", "stderr_lines": [], "stdout": "ansible [core 2.19.11]", "stdout_lines": ["ansible [core 2.19.11]"]}
+
+TASK [Count installed Jenkins plugins] *********************************************************************************************************************************************************************************
+ok: [jenkins-vm] => {"changed": false, "cmd": "find /var/lib/jenkins/plugins -maxdepth 1 \\( -name '*.jpi' -o -name '*.hpi' \\) 2>/dev/null | wc -l", "delta": "0:00:00.005745", "end": "2026-07-31 03:54:51.051124", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:51.045379", "stderr": "", "stderr_lines": [], "stdout": "82", "stdout_lines": ["82"]}
+
+TASK [Store Jenkins audit result] **************************************************************************************************************************************************************************************
+ok: [jenkins-vm] => {"ansible_facts": {"project_jenkins_audit": {"ansible": "ansible [core 2.19.11]", "glab": "glab 1.109.0 (757294c0)", "java": "openjdk version \"21.0.12\" 2026-07-21 LTS", "plugin_count": "82", "service": "active", "version": "2.568.1"}}, "changed": false}
+
+PLAY [Collect SonarQube status] ****************************************************************************************************************************************************************************************
+
+TASK [Check SonarQube system API] **************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": ["curl", "-fsS", "http://127.0.0.1:9000/api/system/status"], "delta": "0:00:00.015928", "end": "2026-07-31 03:54:53.009368", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:52.993440", "stderr": "", "stderr_lines": [], "stdout": "{\"id\":\"46AF5D23-AZ-0sgDJ5mO_whnF2AjM\",\"version\":\"26.6.0.123539\",\"status\":\"UP\"}", "stdout_lines": ["{\"id\":\"46AF5D23-AZ-0sgDJ5mO_whnF2AjM\",\"version\":\"26.6.0.123539\",\"status\":\"UP\"}"]}
+
+TASK [Check SonarQube container] ***************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": "docker inspect --format='{{.State.Status}}' sonarqube", "delta": "0:00:00.022996", "end": "2026-07-31 03:54:54.739516", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:54.716520", "stderr": "", "stderr_lines": [], "stdout": "running", "stdout_lines": ["running"]}
+
+TASK [Check PostgreSQL container] **************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": "docker inspect --format='{{.State.Status}}' sonarqube-postgres", "delta": "0:00:00.020758", "end": "2026-07-31 03:54:56.454521", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:56.433763", "stderr": "", "stderr_lines": [], "stdout": "running", "stdout_lines": ["running"]}
+
+TASK [Check PostgreSQL health] *****************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"changed": false, "cmd": "docker inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}' sonarqube-postgres", "delta": "0:00:00.022662", "end": "2026-07-31 03:54:58.144009", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:54:58.121347", "stderr": "", "stderr_lines": [], "stdout": "healthy", "stdout_lines": ["healthy"]}
+
+TASK [Store SonarQube audit result] ************************************************************************************************************************************************************************************
+ok: [sonarqube-vm] => {"ansible_facts": {"project_sonarqube_audit": {"postgres_container": "running", "postgres_health": "healthy", "sonarqube_container": "running", "system_api": {"id": "46AF5D23-AZ-0sgDJ5mO_whnF2AjM", "status": "UP", "version": "26.6.0.123539"}}}, "changed": false}
+
+PLAY [Collect Nexus status] ********************************************************************************************************************************************************************************************
+
+TASK [Check Nexus systemd service] *************************************************************************************************************************************************************************************
+ok: [nexus-vm] => {"changed": false, "cmd": ["systemctl", "is-active", "nexus"], "delta": "0:00:00.008127", "end": "2026-07-31 03:55:00.235337", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:55:00.227210", "stderr": "", "stderr_lines": [], "stdout": "active", "stdout_lines": ["active"]}
+
+TASK [Check Nexus status API] ******************************************************************************************************************************************************************************************
+ok: [nexus-vm] => {"changed": false, "cmd": "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/service/rest/v1/status", "delta": "0:00:00.015092", "end": "2026-07-31 03:55:02.138795", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:55:02.123703", "stderr": "", "stderr_lines": [], "stdout": "200", "stdout_lines": ["200"]}
+
+TASK [Check Nexus Docker Registry connector] ***************************************************************************************************************************************************************************
+ok: [nexus-vm] => {"changed": false, "cmd": "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8082/v2/", "delta": "0:00:00.015422", "end": "2026-07-31 03:55:04.016165", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:55:04.000743", "stderr": "", "stderr_lines": [], "stdout": "403", "stdout_lines": ["403"]}
+
+TASK [Retrieve Nexus repositories] *************************************************************************************************************************************************************************************
+ok: [nexus-vm] => {"censored": "the output has been hidden due to the fact that 'no_log: true' was specified for this result", "changed": false}
+
+TASK [Store Nexus audit result] ****************************************************************************************************************************************************************************************
+ok: [nexus-vm] => {"ansible_facts": {"project_nexus_audit": {"registry_api_code": "403", "repositories": ["maven-releases", "maven-snapshots", "maven-central", "maven-public", "nuget-hosted", "nuget.org-proxy", "nuget-group", "docker-hosted", "helm-hosted"], "service": "active", "status_api_code": "200"}}, "changed": false}
+
+PLAY [Create teacher demonstration report] *****************************************************************************************************************************************************************************
+
+TASK [List all Google Cloud VMs] ***************************************************************************************************************************************************************************************
+ok: [localhost] => {"changed": false, "cmd": ["gcloud", "compute", "instances", "list", "--project=project-a6c4f43c-9b5b-43d9-ba6", "--format=table(name,zone.basename(),status, machineType.basename(), networkInterfaces[0].networkIP, networkInterfaces[0].accessConfigs[0].natIP)"], "delta": "0:00:02.361042", "end": "2026-07-31 03:55:09.616578", "failed_when_result": false, "msg": "", "rc": 0, "start": "2026-07-31 03:55:07.255536", "stderr": "", "stderr_lines": [], "stdout": "NAME           ZONE               STATUS      MACHINE_TYPE   NETWORK_IP  NAT_IP\nsokhen-jenkin  asia-southeast1-c  TERMINATED  e2-standard-4  10.148.0.2\njenkins-vm     asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.2   34.128.78.239\nnexus-vm       asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.4   34.128.87.16\nsonarqube-vm   asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.3   34.101.230.103", "stdout_lines": ["NAME           ZONE               STATUS      MACHINE_TYPE   NETWORK_IP  NAT_IP", "sokhen-jenkin  asia-southeast1-c  TERMINATED  e2-standard-4  10.148.0.2", "jenkins-vm     asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.2   34.128.78.239", "nexus-vm       asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.4   34.128.87.16", "sonarqube-vm   asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.3   34.101.230.103"]}
+
+TASK [Test Jenkins public HTTPS endpoint] ******************************************************************************************************************************************************************************
+ok: [localhost] => {"cache_control": "no-cache,no-store,must-revalidate", "changed": false, "connection": "close", "content_security_policy_report_only": "base-uri 'none'; default-src 'self'; form-action 'self'; frame-ancestors 'self'; img-src 'self' data:; script-src 'report-sample' 'self' usage.jenkins.io; style-src 'report-sample' 'self' 'unsafe-inline'; report-to content-security-policy; report-uri https://jenkins.sokhensim.online/content-security-policy-reporting-endpoint/5JTL7WjOEuVdL8Mg1JO-UuuAcUjrET8NhPlydUjfKsw=:YW5vbnltb3Vz:aHVkc29uLm1vZGVsLkh1ZHNvbg==:bG9naW4=", "content_type": "text/html;charset=utf-8", "cookies": {"JSESSIONID.fbc43db1": "node0lt52l2mgtf1axg7nqztl20n619.node0"}, "cookies_string": "JSESSIONID.fbc43db1=node0lt52l2mgtf1axg7nqztl20n619.node0", "cross_origin_opener_policy": "same-origin", "date": "Thu, 30 Jul 2026 20:55:09 GMT", "elapsed": 0, "expires": "0", "failed_when_result": false, "msg": "OK (unknown bytes)", "redirected": false, "referrer_policy": "same-origin", "reporting_endpoints": "content-security-policy: https://jenkins.sokhensim.online/content-security-policy-reporting-endpoint/5JTL7WjOEuVdL8Mg1JO-UuuAcUjrET8NhPlydUjfKsw=:YW5vbnltb3Vz:aHVkc29uLm1vZGVsLkh1ZHNvbg==:bG9naW4=", "server": "nginx/1.22.1", "set_cookie": "JSESSIONID.fbc43db1=node0lt52l2mgtf1axg7nqztl20n619.node0; Path=/; Secure; HttpOnly; SameSite=Lax", "status": 200, "transfer_encoding": "chunked", "url": "https://jenkins.sokhensim.online/login", "vary": "Accept-Encoding", "x_content_type_options": "nosniff", "x_frame_options": "sameorigin, sameorigin", "x_hudson": "1.395", "x_hudson_theme": "default", "x_instance_identity": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2yNEjJOEhO7aZh1ANDjR89iaioZGs5CNZoDf/76MkDB/5J3Hg6xK8fEMaVr+GaVj96XNYRdhiE0LipEKq8qqYU6VRGwA438+sONyFiWPjEi5Blb7RLDl7d318X1/QDXC4RUUPRS+sLxLu3+zq0k6fs7q+0pjlTJRlOb+qJJL+LB1cAQ77Z0bj30uXQ9w9YWZfhym//VRDJHq4cvvFgSG/eGglA3N0XRBHU7uFtvKa++BvEMRVXb/X/tQXBe3rBfjquYYmNQeZ2f1BEpxaMuqbFk5m79j3IHY14d6jvnnIGfbzh+RNfVfueaU6ak03NVoIOru6kCpEvExxhdQtovSLwIDAQAB, MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2yNEjJOEhO7aZh1ANDjR89iaioZGs5CNZoDf/76MkDB/5J3Hg6xK8fEMaVr+GaVj96XNYRdhiE0LipEKq8qqYU6VRGwA438+sONyFiWPjEi5Blb7RLDl7d318X1/QDXC4RUUPRS+sLxLu3+zq0k6fs7q+0pjlTJRlOb+qJJL+LB1cAQ77Z0bj30uXQ9w9YWZfhym//VRDJHq4cvvFgSG/eGglA3N0XRBHU7uFtvKa++BvEMRVXb/X/tQXBe3rBfjquYYmNQeZ2f1BEpxaMuqbFk5m79j3IHY14d6jvnnIGfbzh+RNfVfueaU6ak03NVoIOru6kCpEvExxhdQtovSLwIDAQAB", "x_jenkins": "2.568.1", "x_jenkins_session": "bbc92665"}
+
+TASK [Test SonarQube public HTTPS endpoint] ****************************************************************************************************************************************************************************
+ok: [localhost] => {"cache_control": "no-cache, no-store, must-revalidate", "changed": false, "connection": "close", "content_length": "1698", "content_security_policy": "default-src 'self'; base-uri 'none'; connect-src 'self' http: https:; font-src 'self' data:; frame-src; img-src * data: blob:; object-src 'none'; script-src 'self' 'sha256-D1jaqcDDM2TM2STrzE42NNqyKR9PlptcHDe6tyaBcuM='; style-src 'self' 'unsafe-inline'; worker-src 'self'", "content_type": "text/html;charset=utf-8", "cookies": {}, "cookies_string": "", "date": "Thu, 30 Jul 2026 20:55:10 GMT", "elapsed": 86399, "failed_when_result": false, "msg": "OK (1698 bytes)", "redirected": false, "server": "nginx/1.22.1", "status": 200, "strict_transport_security": "max-age=31536000; includeSubDomains;", "url": "https://sonar.sokhensim.online", "vary": "accept-encoding", "x_content_type_options": "nosniff", "x_frame_options": "SAMEORIGIN", "x_xss_protection": "0"}
+
+TASK [Test Nexus public HTTPS endpoint] ********************************************************************************************************************************************************************************
+ok: [localhost] => {"cache_control": "no-cache, no-store, max-age=0, must-revalidate, post-check=0, pre-check=0", "changed": false, "connection": "close", "content_length": "8384", "content_security_policy": "default-src https: data: blob: 'unsafe-inline'; script-src https: 'unsafe-inline' 'unsafe-eval'", "content_type": "text/html", "cookies": {}, "cookies_string": "", "date": "Thu, 30 Jul 2026 20:55:10 GMT", "elapsed": 0, "expires": "0", "failed_when_result": false, "last_modified": "Thu, 30 Jul 2026 20:55:10 GMT", "msg": "OK (8384 bytes)", "pragma": "no-cache", "redirected": false, "server": "nginx/1.22.1", "status": 200, "strict_transport_security": "max-age=31536000; includeSubDomains;", "url": "https://nexus.sokhensim.online", "vary": "Accept-Encoding", "x_content_type_options": "nosniff", "x_frame_options": "DENY", "x_xss_protection": "0"}
+
+TASK [Test Nexus Registry HTTPS endpoint] ******************************************************************************************************************************************************************************
+ok: [localhost] => {"body": "You must accept the End User License Agreement (EULA) through the onboarding wizard or REST API before proceeding. See https://links.sonatype.com/products/nxrm3/docs/ce-onboarding for details.", "changed": false, "connection": "close", "content_length": "192", "content_security_policy": "sandbox allow-forms allow-modals allow-popups allow-presentation allow-scripts allow-top-navigation", "content_type": "text/plain", "date": "Thu, 30 Jul 2026 20:55:11 GMT", "docker_distribution_api_version": "registry/2.0", "elapsed": 0, "failed_when_result": false, "msg": "HTTP Error 403: Forbidden", "redirected": false, "server": "nginx/1.22.1", "status": 403, "strict_transport_security": "max-age=31536000; includeSubDomains;", "url": "https://registry.sokhensim.online/v2/", "vary": "Accept-Encoding", "x_content_type_options": "nosniff", "x_xss_protection": "0"}
+
+TASK [Create reports directory] ****************************************************************************************************************************************************************************************
+ok: [localhost] => {"changed": false, "gid": 1000, "group": "asus", "mode": "0755", "owner": "asus", "path": "/home/asus/projects/devops-final-project/playbooks/../reports", "size": 4096, "state": "directory", "uid": 1000}
+
+TASK [Build teacher demonstration report] ******************************************************************************************************************************************************************************
+ok: [localhost] => {"ansible_facts": {"teacher_report": "============================================================\nDEVOPS FINAL PROJECT - INFRASTRUCTURE STATUS REPORT\n============================================================\n\nGCP PROJECT\n-----------\nProject ID: project-a6c4f43c-9b5b-43d9-ba6\nRegion: asia-southeast2\nZone: asia-southeast2-a\n\nGOOGLE CLOUD VIRTUAL MACHINES\n-----------------------------\nNAME           ZONE               STATUS      MACHINE_TYPE   NETWORK_IP  NAT_IP\nsokhen-jenkin  asia-southeast1-c  TERMINATED  e2-standard-4  10.148.0.2\njenkins-vm     asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.2   34.128.78.239\nnexus-vm       asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.4   34.128.87.16\nsonarqube-vm   asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.3   34.101.230.103\n\nPUBLIC HTTPS ENDPOINTS\n----------------------\nJenkins:\n  https://jenkins.sokhensim.online\n  HTTP status: 200\n\nSonarQube:\n  https://sonar.sokhensim.online\n  HTTP status: 200\n\nNexus:\n  https://nexus.sokhensim.online\n  HTTP status: 200\n\nNexus Docker Registry:\n  https://registry.sokhensim.online\n  HTTP status: 403\n\n============================================================\nCOMMON VM REQUIREMENTS\n============================================================\nVM: jenkins-vm\nPublic IP: 34.128.78.239\nPrivate IP: 10.10.0.2\nOperating system: Debian 12.15\nKernel: 6.1.0-51-cloud-amd64\nArchitecture: x86_64\nCPU count: 2\nMemory: 7950 MB\nUptime: up 1 hour, 9 minutes\nRoot disk: /dev/sda1        30G  5.3G   23G  19% /\n\nDocker:\n  Docker version 29.6.2, build dfc4efb\n\nDocker Compose:\n  Docker Compose version v5.3.1\n\nPortainer:\n  portainer/portainer-ce:lts | Up 44 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp\n\nNginx:\n  active\n\nCertbot renewal timer:\n  enabled\n\nZsh:\n  zsh 5.9 (x86_64-debian-linux-gnu)\n\nOh My Zsh:\n  installed\n\nRunning containers:\n  - portainer | portainer/portainer-ce:lts | Up 44 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp\n\nImportant listening ports:\n  State  Recv-Q Send-Q      Local Address:Port Peer Address:PortProcess\n  LISTEN 0      4096            127.0.0.1:9443      0.0.0.0:*          \n  LISTEN 0      511               0.0.0.0:443       0.0.0.0:*          \n  LISTEN 0      128               0.0.0.0:22        0.0.0.0:*          \n  LISTEN 0      511               0.0.0.0:80        0.0.0.0:*          \n  LISTEN 0      511                  [::]:443          [::]:*          \n  LISTEN 0      128                  [::]:22           [::]:*          \n  LISTEN 0      511                  [::]:80           [::]:*          \n  LISTEN 0      50     [::ffff:127.0.0.1]:8080            *:*          \n\n------------------------------------------------------------\nVM: nexus-vm\nPublic IP: 34.128.87.16\nPrivate IP: 10.10.0.4\nOperating system: Debian 12.15\nKernel: 6.1.0-51-cloud-amd64\nArchitecture: x86_64\nCPU count: 2\nMemory: 7950 MB\nUptime: up 1 hour, 8 minutes\nRoot disk: /dev/sda1        49G  4.6G   43G  10% /\n\nDocker:\n  Docker version 29.6.2, build dfc4efb\n\nDocker Compose:\n  Docker Compose version v5.3.1\n\nPortainer:\n  portainer/portainer-ce:lts | Up 41 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp\n\nNginx:\n  active\n\nCertbot renewal timer:\n  enabled\n\nZsh:\n  zsh 5.9 (x86_64-debian-linux-gnu)\n\nOh My Zsh:\n  installed\n\nRunning containers:\n  - portainer | portainer/portainer-ce:lts | Up 41 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp\n\nImportant listening ports:\n  State  Recv-Q Send-Q      Local Address:Port Peer Address:PortProcess\n  LISTEN 0      511               0.0.0.0:443       0.0.0.0:*          \n  LISTEN 0      511               0.0.0.0:80        0.0.0.0:*          \n  LISTEN 0      4096            127.0.0.1:9443      0.0.0.0:*          \n  LISTEN 0      128               0.0.0.0:22        0.0.0.0:*          \n  LISTEN 0      511                  [::]:443          [::]:*          \n  LISTEN 0      511                  [::]:80           [::]:*          \n  LISTEN 0      128                  [::]:22           [::]:*          \n  LISTEN 0      50     [::ffff:127.0.0.1]:8082            *:*          \n  LISTEN 0      50     [::ffff:127.0.0.1]:8081            *:*          \n\n------------------------------------------------------------\nVM: sonarqube-vm\nPublic IP: 34.101.230.103\nPrivate IP: 10.10.0.3\nOperating system: Debian 12.15\nKernel: 6.1.0-51-cloud-amd64\nArchitecture: x86_64\nCPU count: 2\nMemory: 7950 MB\nUptime: up 1 hour, 8 minutes\nRoot disk: /dev/sda1        40G  7.0G   31G  19% /\n\nDocker:\n  Docker version 29.6.2, build dfc4efb\n\nDocker Compose:\n  Docker Compose version v5.3.1\n\nPortainer:\n  portainer/portainer-ce:lts | Up 43 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp\n\nNginx:\n  active\n\nCertbot renewal timer:\n  enabled\n\nZsh:\n  zsh 5.9 (x86_64-debian-linux-gnu)\n\nOh My Zsh:\n  installed\n\nRunning containers:\n  - sonarqube | sonarqube:26.6.0.123539-community | Up 31 minutes | 127.0.0.1:9000->9000/tcp\n  - sonarqube-postgres | postgres:17-alpine | Up 31 minutes (healthy) | 5432/tcp\n  - portainer | portainer/portainer-ce:lts | Up 43 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp\n\nImportant listening ports:\n  State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess\n  LISTEN 0      511          0.0.0.0:80        0.0.0.0:*          \n  LISTEN 0      128          0.0.0.0:22        0.0.0.0:*          \n  LISTEN 0      511          0.0.0.0:443       0.0.0.0:*          \n  LISTEN 0      4096       127.0.0.1:9443      0.0.0.0:*          \n  LISTEN 0      4096       127.0.0.1:9000      0.0.0.0:*          \n  LISTEN 0      511             [::]:80           [::]:*          \n  LISTEN 0      128             [::]:22           [::]:*          \n  LISTEN 0      511             [::]:443          [::]:*          \n\n------------------------------------------------------------\n\n============================================================\nJENKINS\n============================================================\nVM: jenkins-vm\nService: active\nJenkins version: 2.568.1\nJava: openjdk version \"21.0.12\" 2026-07-21 LTS\nGitLab CLI: glab 1.109.0 (757294c0)\nAnsible: ansible [core 2.19.11]\nInstalled plugin count: 82\n\n============================================================\nSONARQUBE AND POSTGRESQL\n============================================================\nVM: sonarqube-vm\nSonarQube API: {'id': '46AF5D23-AZ-0sgDJ5mO_whnF2AjM', 'version': '26.6.0.123539', 'status': 'UP'}\nSonarQube container: running\nPostgreSQL container: running\nPostgreSQL health: healthy\n\n============================================================\nNEXUS REPOSITORY\n============================================================\nVM: nexus-vm\nNexus service: active\nNexus status API: HTTP 200\nDocker Registry API: HTTP 403\n\nNexus repositories:\n  - maven-releases\n  - maven-snapshots\n  - maven-central\n  - maven-public\n  - nuget-hosted\n  - nuget.org-proxy\n  - nuget-group\n  - docker-hosted\n  - helm-hosted\n\n============================================================\nEXPECTED RESULT\n============================================================\nJenkins service: active\nSonarQube container: running\nPostgreSQL container: running and healthy\nNexus service: active\nDocker and Docker Compose: installed\nPortainer: running\nNginx: active\nHTTPS certificates: valid\nDocker hosted repository: present\nHelm hosted repository: present\n============================================================\n"}, "changed": false}
+
+TASK [Save teacher demonstration report] *******************************************************************************************************************************************************************************
+changed: [localhost] => {"changed": true, "checksum": "00f68b7de5516a616fdf1dd5716c0426bb85c543", "dest": "/home/asus/projects/devops-final-project/playbooks/../reports/devops-project-status.txt", "gid": 1000, "group": "asus", "md5sum": "885c795e54e08c64d8ea821437f184e3", "mode": "0644", "owner": "asus", "size": 7301, "src": "/home/asus/.ansible/tmp/ansible-tmp-1785444912.4090214-156937-81897763352276/.source.txt", "state": "file", "uid": 1000}
+
+TASK [Display teacher demonstration report] ****************************************************************************************************************************************************************************
+ok: [localhost] => {
+    "msg": [
+        "============================================================",
+        "DEVOPS FINAL PROJECT - INFRASTRUCTURE STATUS REPORT",
+        "============================================================",
+        "",
+        "GCP PROJECT",
+        "-----------",
+        "Project ID: project-a6c4f43c-9b5b-43d9-ba6",
+        "Region: asia-southeast2",
+        "Zone: asia-southeast2-a",
+        "",
+        "GOOGLE CLOUD VIRTUAL MACHINES",
+        "-----------------------------",
+        "NAME           ZONE               STATUS      MACHINE_TYPE   NETWORK_IP  NAT_IP",
+        "sokhen-jenkin  asia-southeast1-c  TERMINATED  e2-standard-4  10.148.0.2",
+        "jenkins-vm     asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.2   34.128.78.239",
+        "nexus-vm       asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.4   34.128.87.16",
+        "sonarqube-vm   asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.3   34.101.230.103",
+        "",
+        "PUBLIC HTTPS ENDPOINTS",
+        "----------------------",
+        "Jenkins:",
+        "  https://jenkins.sokhensim.online",
+        "  HTTP status: 200",
+        "",
+        "SonarQube:",
+        "  https://sonar.sokhensim.online",
+        "  HTTP status: 200",
+        "",
+        "Nexus:",
+        "  https://nexus.sokhensim.online",
+        "  HTTP status: 200",
+        "",
+        "Nexus Docker Registry:",
+        "  https://registry.sokhensim.online",
+        "  HTTP status: 403",
+        "",
+        "============================================================",
+        "COMMON VM REQUIREMENTS",
+        "============================================================",
+        "VM: jenkins-vm",
+        "Public IP: 34.128.78.239",
+        "Private IP: 10.10.0.2",
+        "Operating system: Debian 12.15",
+        "Kernel: 6.1.0-51-cloud-amd64",
+        "Architecture: x86_64",
+        "CPU count: 2",
+        "Memory: 7950 MB",
+        "Uptime: up 1 hour, 9 minutes",
+        "Root disk: /dev/sda1        30G  5.3G   23G  19% /",
+        "",
+        "Docker:",
+        "  Docker version 29.6.2, build dfc4efb",
+        "",
+        "Docker Compose:",
+        "  Docker Compose version v5.3.1",
+        "",
+        "Portainer:",
+        "  portainer/portainer-ce:lts | Up 44 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp",
+        "",
+        "Nginx:",
+        "  active",
+        "",
+        "Certbot renewal timer:",
+        "  enabled",
+        "",
+        "Zsh:",
+        "  zsh 5.9 (x86_64-debian-linux-gnu)",
+        "",
+        "Oh My Zsh:",
+        "  installed",
+        "",
+        "Running containers:",
+        "  - portainer | portainer/portainer-ce:lts | Up 44 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp",
+        "",
+        "Important listening ports:",
+        "  State  Recv-Q Send-Q      Local Address:Port Peer Address:PortProcess",
+        "  LISTEN 0      4096            127.0.0.1:9443      0.0.0.0:*          ",
+        "  LISTEN 0      511               0.0.0.0:443       0.0.0.0:*          ",
+        "  LISTEN 0      128               0.0.0.0:22        0.0.0.0:*          ",
+        "  LISTEN 0      511               0.0.0.0:80        0.0.0.0:*          ",
+        "  LISTEN 0      511                  [::]:443          [::]:*          ",
+        "  LISTEN 0      128                  [::]:22           [::]:*          ",
+        "  LISTEN 0      511                  [::]:80           [::]:*          ",
+        "  LISTEN 0      50     [::ffff:127.0.0.1]:8080            *:*          ",
+        "",
+        "------------------------------------------------------------",
+        "VM: nexus-vm",
+        "Public IP: 34.128.87.16",
+        "Private IP: 10.10.0.4",
+        "Operating system: Debian 12.15",
+        "Kernel: 6.1.0-51-cloud-amd64",
+        "Architecture: x86_64",
+        "CPU count: 2",
+        "Memory: 7950 MB",
+        "Uptime: up 1 hour, 8 minutes",
+        "Root disk: /dev/sda1        49G  4.6G   43G  10% /",
+        "",
+        "Docker:",
+        "  Docker version 29.6.2, build dfc4efb",
+        "",
+        "Docker Compose:",
+        "  Docker Compose version v5.3.1",
+        "",
+        "Portainer:",
+        "  portainer/portainer-ce:lts | Up 41 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp",
+        "",
+        "Nginx:",
+        "  active",
+        "",
+        "Certbot renewal timer:",
+        "  enabled",
+        "",
+        "Zsh:",
+        "  zsh 5.9 (x86_64-debian-linux-gnu)",
+        "",
+        "Oh My Zsh:",
+        "  installed",
+        "",
+        "Running containers:",
+        "  - portainer | portainer/portainer-ce:lts | Up 41 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp",
+        "",
+        "Important listening ports:",
+        "  State  Recv-Q Send-Q      Local Address:Port Peer Address:PortProcess",
+        "  LISTEN 0      511               0.0.0.0:443       0.0.0.0:*          ",
+        "  LISTEN 0      511               0.0.0.0:80        0.0.0.0:*          ",
+        "  LISTEN 0      4096            127.0.0.1:9443      0.0.0.0:*          ",
+        "  LISTEN 0      128               0.0.0.0:22        0.0.0.0:*          ",
+        "  LISTEN 0      511                  [::]:443          [::]:*          ",
+        "  LISTEN 0      511                  [::]:80           [::]:*          ",
+        "  LISTEN 0      128                  [::]:22           [::]:*          ",
+        "  LISTEN 0      50     [::ffff:127.0.0.1]:8082            *:*          ",
+        "  LISTEN 0      50     [::ffff:127.0.0.1]:8081            *:*          ",
+        "",
+        "------------------------------------------------------------",
+        "VM: sonarqube-vm",
+        "Public IP: 34.101.230.103",
+        "Private IP: 10.10.0.3",
+        "Operating system: Debian 12.15",
+        "Kernel: 6.1.0-51-cloud-amd64",
+        "Architecture: x86_64",
+        "CPU count: 2",
+        "Memory: 7950 MB",
+        "Uptime: up 1 hour, 8 minutes",
+        "Root disk: /dev/sda1        40G  7.0G   31G  19% /",
+        "",
+        "Docker:",
+        "  Docker version 29.6.2, build dfc4efb",
+        "",
+        "Docker Compose:",
+        "  Docker Compose version v5.3.1",
+        "",
+        "Portainer:",
+        "  portainer/portainer-ce:lts | Up 43 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp",
+        "",
+        "Nginx:",
+        "  active",
+        "",
+        "Certbot renewal timer:",
+        "  enabled",
+        "",
+        "Zsh:",
+        "  zsh 5.9 (x86_64-debian-linux-gnu)",
+        "",
+        "Oh My Zsh:",
+        "  installed",
+        "",
+        "Running containers:",
+        "  - sonarqube | sonarqube:26.6.0.123539-community | Up 31 minutes | 127.0.0.1:9000->9000/tcp",
+        "  - sonarqube-postgres | postgres:17-alpine | Up 31 minutes (healthy) | 5432/tcp",
+        "  - portainer | portainer/portainer-ce:lts | Up 43 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp",
+        "",
+        "Important listening ports:",
+        "  State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess",
+        "  LISTEN 0      511          0.0.0.0:80        0.0.0.0:*          ",
+        "  LISTEN 0      128          0.0.0.0:22        0.0.0.0:*          ",
+        "  LISTEN 0      511          0.0.0.0:443       0.0.0.0:*          ",
+        "  LISTEN 0      4096       127.0.0.1:9443      0.0.0.0:*          ",
+        "  LISTEN 0      4096       127.0.0.1:9000      0.0.0.0:*          ",
+        "  LISTEN 0      511             [::]:80           [::]:*          ",
+        "  LISTEN 0      128             [::]:22           [::]:*          ",
+        "  LISTEN 0      511             [::]:443          [::]:*          ",
+        "",
+        "------------------------------------------------------------",
+        "",
+        "============================================================",
+        "JENKINS",
+        "============================================================",
+        "VM: jenkins-vm",
+        "Service: active",
+        "Jenkins version: 2.568.1",
+        "Java: openjdk version \"21.0.12\" 2026-07-21 LTS",
+        "GitLab CLI: glab 1.109.0 (757294c0)",
+        "Ansible: ansible [core 2.19.11]",
+        "Installed plugin count: 82",
+        "",
+        "============================================================",
+        "SONARQUBE AND POSTGRESQL",
+        "============================================================",
+        "VM: sonarqube-vm",
+        "SonarQube API: {'id': '46AF5D23-AZ-0sgDJ5mO_whnF2AjM', 'version': '26.6.0.123539', 'status': 'UP'}",
+        "SonarQube container: running",
+        "PostgreSQL container: running",
+        "PostgreSQL health: healthy",
+        "",
+        "============================================================",
+        "NEXUS REPOSITORY",
+        "============================================================",
+        "VM: nexus-vm",
+        "Nexus service: active",
+        "Nexus status API: HTTP 200",
+        "Docker Registry API: HTTP 403",
+        "",
+        "Nexus repositories:",
+        "  - maven-releases",
+        "  - maven-snapshots",
+        "  - maven-central",
+        "  - maven-public",
+        "  - nuget-hosted",
+        "  - nuget.org-proxy",
+        "  - nuget-group",
+        "  - docker-hosted",
+        "  - helm-hosted",
+        "",
+        "============================================================",
+        "EXPECTED RESULT",
+        "============================================================",
+        "Jenkins service: active",
+        "SonarQube container: running",
+        "PostgreSQL container: running and healthy",
+        "Nexus service: active",
+        "Docker and Docker Compose: installed",
+        "Portainer: running",
+        "Nginx: active",
+        "HTTPS certificates: valid",
+        "Docker hosted repository: present",
+        "Helm hosted repository: present",
+        "============================================================",
+        ""
+    ]
+}
+
+TASK [Display report location] *****************************************************************************************************************************************************************************************
+ok: [localhost] => {
+    "msg": "Report saved to /home/asus/projects/devops-final-project/playbooks/../reports/devops-project-status.txt"
+}
+
+PLAY RECAP *************************************************************************************************************************************************************************************************************
+jenkins-vm                 : ok=20   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+localhost                  : ok=10   changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+nexus-vm                   : ok=18   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+sonarqube-vm               : ok=18   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   

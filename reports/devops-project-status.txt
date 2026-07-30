@@ -1,0 +1,237 @@
+============================================================
+DEVOPS FINAL PROJECT - INFRASTRUCTURE STATUS REPORT
+============================================================
+
+GCP PROJECT
+-----------
+Project ID: project-a6c4f43c-9b5b-43d9-ba6
+Region: asia-southeast2
+Zone: asia-southeast2-a
+
+GOOGLE CLOUD VIRTUAL MACHINES
+-----------------------------
+NAME           ZONE               STATUS      MACHINE_TYPE   NETWORK_IP  NAT_IP
+sokhen-jenkin  asia-southeast1-c  TERMINATED  e2-standard-4  10.148.0.2
+jenkins-vm     asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.2   34.128.78.239
+nexus-vm       asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.4   34.128.87.16
+sonarqube-vm   asia-southeast2-a  RUNNING     e2-standard-2  10.10.0.3   34.101.230.103
+
+PUBLIC HTTPS ENDPOINTS
+----------------------
+Jenkins:
+  https://jenkins.sokhensim.online
+  HTTP status: 200
+
+SonarQube:
+  https://sonar.sokhensim.online
+  HTTP status: 200
+
+Nexus:
+  https://nexus.sokhensim.online
+  HTTP status: 200
+
+Nexus Docker Registry:
+  https://registry.sokhensim.online
+  HTTP status: 403
+
+============================================================
+COMMON VM REQUIREMENTS
+============================================================
+VM: jenkins-vm
+Public IP: 34.128.78.239
+Private IP: 10.10.0.2
+Operating system: Debian 12.15
+Kernel: 6.1.0-51-cloud-amd64
+Architecture: x86_64
+CPU count: 2
+Memory: 7950 MB
+Uptime: up 1 hour, 9 minutes
+Root disk: /dev/sda1        30G  5.3G   23G  19% /
+
+Docker:
+  Docker version 29.6.2, build dfc4efb
+
+Docker Compose:
+  Docker Compose version v5.3.1
+
+Portainer:
+  portainer/portainer-ce:lts | Up 44 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp
+
+Nginx:
+  active
+
+Certbot renewal timer:
+  enabled
+
+Zsh:
+  zsh 5.9 (x86_64-debian-linux-gnu)
+
+Oh My Zsh:
+  installed
+
+Running containers:
+  - portainer | portainer/portainer-ce:lts | Up 44 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp
+
+Important listening ports:
+  State  Recv-Q Send-Q      Local Address:Port Peer Address:PortProcess
+  LISTEN 0      4096            127.0.0.1:9443      0.0.0.0:*          
+  LISTEN 0      511               0.0.0.0:443       0.0.0.0:*          
+  LISTEN 0      128               0.0.0.0:22        0.0.0.0:*          
+  LISTEN 0      511               0.0.0.0:80        0.0.0.0:*          
+  LISTEN 0      511                  [::]:443          [::]:*          
+  LISTEN 0      128                  [::]:22           [::]:*          
+  LISTEN 0      511                  [::]:80           [::]:*          
+  LISTEN 0      50     [::ffff:127.0.0.1]:8080            *:*          
+
+------------------------------------------------------------
+VM: nexus-vm
+Public IP: 34.128.87.16
+Private IP: 10.10.0.4
+Operating system: Debian 12.15
+Kernel: 6.1.0-51-cloud-amd64
+Architecture: x86_64
+CPU count: 2
+Memory: 7950 MB
+Uptime: up 1 hour, 8 minutes
+Root disk: /dev/sda1        49G  4.6G   43G  10% /
+
+Docker:
+  Docker version 29.6.2, build dfc4efb
+
+Docker Compose:
+  Docker Compose version v5.3.1
+
+Portainer:
+  portainer/portainer-ce:lts | Up 41 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp
+
+Nginx:
+  active
+
+Certbot renewal timer:
+  enabled
+
+Zsh:
+  zsh 5.9 (x86_64-debian-linux-gnu)
+
+Oh My Zsh:
+  installed
+
+Running containers:
+  - portainer | portainer/portainer-ce:lts | Up 41 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp
+
+Important listening ports:
+  State  Recv-Q Send-Q      Local Address:Port Peer Address:PortProcess
+  LISTEN 0      511               0.0.0.0:443       0.0.0.0:*          
+  LISTEN 0      511               0.0.0.0:80        0.0.0.0:*          
+  LISTEN 0      4096            127.0.0.1:9443      0.0.0.0:*          
+  LISTEN 0      128               0.0.0.0:22        0.0.0.0:*          
+  LISTEN 0      511                  [::]:443          [::]:*          
+  LISTEN 0      511                  [::]:80           [::]:*          
+  LISTEN 0      128                  [::]:22           [::]:*          
+  LISTEN 0      50     [::ffff:127.0.0.1]:8082            *:*          
+  LISTEN 0      50     [::ffff:127.0.0.1]:8081            *:*          
+
+------------------------------------------------------------
+VM: sonarqube-vm
+Public IP: 34.101.230.103
+Private IP: 10.10.0.3
+Operating system: Debian 12.15
+Kernel: 6.1.0-51-cloud-amd64
+Architecture: x86_64
+CPU count: 2
+Memory: 7950 MB
+Uptime: up 1 hour, 8 minutes
+Root disk: /dev/sda1        40G  7.0G   31G  19% /
+
+Docker:
+  Docker version 29.6.2, build dfc4efb
+
+Docker Compose:
+  Docker Compose version v5.3.1
+
+Portainer:
+  portainer/portainer-ce:lts | Up 43 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp
+
+Nginx:
+  active
+
+Certbot renewal timer:
+  enabled
+
+Zsh:
+  zsh 5.9 (x86_64-debian-linux-gnu)
+
+Oh My Zsh:
+  installed
+
+Running containers:
+  - sonarqube | sonarqube:26.6.0.123539-community | Up 31 minutes | 127.0.0.1:9000->9000/tcp
+  - sonarqube-postgres | postgres:17-alpine | Up 31 minutes (healthy) | 5432/tcp
+  - portainer | portainer/portainer-ce:lts | Up 43 minutes | 8000/tcp, 9000/tcp, 127.0.0.1:9443->9443/tcp
+
+Important listening ports:
+  State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+  LISTEN 0      511          0.0.0.0:80        0.0.0.0:*          
+  LISTEN 0      128          0.0.0.0:22        0.0.0.0:*          
+  LISTEN 0      511          0.0.0.0:443       0.0.0.0:*          
+  LISTEN 0      4096       127.0.0.1:9443      0.0.0.0:*          
+  LISTEN 0      4096       127.0.0.1:9000      0.0.0.0:*          
+  LISTEN 0      511             [::]:80           [::]:*          
+  LISTEN 0      128             [::]:22           [::]:*          
+  LISTEN 0      511             [::]:443          [::]:*          
+
+------------------------------------------------------------
+
+============================================================
+JENKINS
+============================================================
+VM: jenkins-vm
+Service: active
+Jenkins version: 2.568.1
+Java: openjdk version "21.0.12" 2026-07-21 LTS
+GitLab CLI: glab 1.109.0 (757294c0)
+Ansible: ansible [core 2.19.11]
+Installed plugin count: 82
+
+============================================================
+SONARQUBE AND POSTGRESQL
+============================================================
+VM: sonarqube-vm
+SonarQube API: {'id': '46AF5D23-AZ-0sgDJ5mO_whnF2AjM', 'version': '26.6.0.123539', 'status': 'UP'}
+SonarQube container: running
+PostgreSQL container: running
+PostgreSQL health: healthy
+
+============================================================
+NEXUS REPOSITORY
+============================================================
+VM: nexus-vm
+Nexus service: active
+Nexus status API: HTTP 200
+Docker Registry API: HTTP 403
+
+Nexus repositories:
+  - maven-releases
+  - maven-snapshots
+  - maven-central
+  - maven-public
+  - nuget-hosted
+  - nuget.org-proxy
+  - nuget-group
+  - docker-hosted
+  - helm-hosted
+
+============================================================
+EXPECTED RESULT
+============================================================
+Jenkins service: active
+SonarQube container: running
+PostgreSQL container: running and healthy
+Nexus service: active
+Docker and Docker Compose: installed
+Portainer: running
+Nginx: active
+HTTPS certificates: valid
+Docker hosted repository: present
+Helm hosted repository: present
+============================================================
