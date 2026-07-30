@@ -1,2 +1,476 @@
 ---
-# tasks file for roles/nexus
+- name: Validate Nexus operating system
+  ansible.builtin.assert:
+    that:
+      - ansible_os_family == "Debian"
+      - ansible_architecture in nexus_architecture_map
+      - ansible_memtotal_mb | int >= 7000
+    fail_msg: >-
+      Nexus requires a supported Debian-family system,
+      supported CPU architecture, and approximately 8 GB RAM.
+
+- name: Validate Nexus administrator password
+  ansible.builtin.assert:
+    that:
+      - vault_nexus_admin_password | default('') | length >= 20
+    fail_msg: >-
+      Define a strong vault_nexus_admin_password
+      in group_vars/vault.yml.
+
+- name: Install Nexus operating system dependencies
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - gzip
+      - jq
+      - tar
+    state: present
+    update_cache: true
+
+- name: Create Nexus group
+  ansible.builtin.group:
+    name: "{{ nexus_group }}"
+    system: true
+    state: present
+
+- name: Create Nexus service user
+  ansible.builtin.user:
+    name: "{{ nexus_user }}"
+    group: "{{ nexus_group }}"
+    home: /opt/sonatype
+    shell: /bin/bash
+    system: true
+    create_home: false
+    state: present
+
+- name: Create Sonatype installation directory
+  ansible.builtin.file:
+    path: /opt/sonatype
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download Nexus Repository archive
+  ansible.builtin.get_url:
+    url: "{{ nexus_download_url }}"
+    dest: "/tmp/{{ nexus_archive_name }}"
+    checksum: "sha256:{{ nexus_checksum_url }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Extract Nexus Repository archive
+  ansible.builtin.unarchive:
+    src: "/tmp/{{ nexus_archive_name }}"
+    dest: "{{ nexus_install_parent }}"
+    remote_src: true
+    creates: "{{ nexus_install_directory }}/bin/nexus"
+    owner: "{{ nexus_user }}"
+    group: "{{ nexus_group }}"
+
+- name: Ensure Nexus installation ownership
+  ansible.builtin.file:
+    path: "{{ nexus_install_directory }}"
+    state: directory
+    owner: "{{ nexus_user }}"
+    group: "{{ nexus_group }}"
+    recurse: true
+
+- name: Create Nexus current-version symlink
+  ansible.builtin.file:
+    src: "{{ nexus_install_directory }}"
+    dest: "{{ nexus_symlink_directory }}"
+    state: link
+    force: true
+    owner: root
+    group: root
+  notify: Restart Nexus
+
+- name: Create Nexus data configuration directory
+  ansible.builtin.file:
+    path: "{{ nexus_data_directory }}/etc"
+    state: directory
+    owner: "{{ nexus_user }}"
+    group: "{{ nexus_group }}"
+    mode: "0750"
+
+- name: Ensure Nexus data-directory ownership
+  ansible.builtin.file:
+    path: /opt/sonatype-work
+    state: directory
+    owner: "{{ nexus_user }}"
+    group: "{{ nexus_group }}"
+    recurse: true
+
+- name: Configure Nexus runtime properties
+  ansible.builtin.template:
+    src: nexus.properties.j2
+    dest: "{{ nexus_data_directory }}/etc/nexus.properties"
+    owner: "{{ nexus_user }}"
+    group: "{{ nexus_group }}"
+    mode: "0640"
+  notify: Restart Nexus
+
+- name: Configure Nexus service user
+  ansible.builtin.template:
+    src: nexus.rc.j2
+    dest: "{{ nexus_install_directory }}/bin/nexus.rc"
+    owner: "{{ nexus_user }}"
+    group: "{{ nexus_group }}"
+    mode: "0644"
+  notify: Restart Nexus
+
+- name: Install Nexus systemd service
+  ansible.builtin.template:
+    src: nexus.service.j2
+    dest: /etc/systemd/system/nexus.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Nexus
+
+- name: Enable and start Nexus
+  ansible.builtin.systemd_service:
+    name: nexus
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Apply pending Nexus handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for Nexus HTTP port
+  ansible.builtin.wait_for:
+    host: "{{ nexus_bind_address }}"
+    port: "{{ nexus_http_port }}"
+    delay: 10
+    timeout: 600
+    state: started
+
+- name: Wait until Nexus can serve requests
+  ansible.builtin.uri:
+    url: >-
+      http://{{ nexus_bind_address }}:{{ nexus_http_port
+      }}/service/rest/v1/status
+    method: GET
+    status_code:
+      - 200
+      - 503
+  register: nexus_status_result
+  retries: 60
+  delay: 10
+  until: nexus_status_result.status == 200
+
+- name: Test configured Nexus administrator password
+  ansible.builtin.uri:
+    url: >-
+      http://{{ nexus_bind_address }}:{{ nexus_http_port
+      }}/service/rest/v1/security/users?userId=admin
+    method: GET
+    url_username: admin
+    url_password: "{{ vault_nexus_admin_password }}"
+    force_basic_auth: true
+    status_code:
+      - 200
+      - 401
+  register: nexus_desired_admin_auth
+  failed_when: false
+  no_log: true
+
+- name: Configure the initial Nexus administrator password
+  when: nexus_desired_admin_auth.status != 200
+  block:
+    - name: Wait for initial Nexus administrator password file
+      ansible.builtin.wait_for:
+        path: "{{ nexus_data_directory }}/admin.password"
+        timeout: 300
+        state: present
+
+    - name: Read initial Nexus administrator password
+      ansible.builtin.slurp:
+        src: "{{ nexus_data_directory }}/admin.password"
+      register: nexus_initial_admin_password_file
+      no_log: true
+
+    - name: Store initial Nexus administrator password
+      ansible.builtin.set_fact:
+        nexus_initial_admin_password: >-
+          {{
+            nexus_initial_admin_password_file.content
+            | b64decode
+            | trim
+          }}
+      no_log: true
+
+    - name: Change Nexus administrator password
+      ansible.builtin.uri:
+        url: >-
+          http://{{ nexus_bind_address }}:{{ nexus_http_port
+          }}/service/rest/v1/security/users/admin/change-password
+        method: PUT
+        url_username: admin
+        url_password: "{{ nexus_initial_admin_password }}"
+        force_basic_auth: true
+        headers:
+          Content-Type: text/plain
+        body: "{{ vault_nexus_admin_password }}"
+        status_code: 204
+      no_log: true
+
+- name: Verify final Nexus administrator credentials
+  ansible.builtin.uri:
+    url: >-
+      http://{{ nexus_bind_address }}:{{ nexus_http_port
+      }}/service/rest/v1/security/users?userId=admin
+    method: GET
+    url_username: admin
+    url_password: "{{ vault_nexus_admin_password }}"
+    force_basic_auth: true
+    status_code: 200
+
+- name: Disable anonymous Nexus access
+  ansible.builtin.uri:
+    url: >-
+      http://{{ nexus_bind_address }}:{{ nexus_http_port
+      }}/service/rest/v1/security/anonymous
+    method: PUT
+    url_username: admin
+    url_password: "{{ vault_nexus_admin_password }}"
+    force_basic_auth: true
+    body_format: json
+    body:
+      enabled: false
+      userId: anonymous
+      realmName: NexusAuthorizingRealm
+    status_code:
+      - 200
+      - 204
+  no_log: true
+
+- name: Retrieve active Nexus security realms
+  ansible.builtin.uri:
+    url: >-
+      http://{{ nexus_bind_address }}:{{ nexus_http_port
+      }}/service/rest/v1/security/realms/active
+    method: GET
+    url_username: admin
+    url_password: "{{ vault_nexus_admin_password }}"
+    force_basic_auth: true
+    return_content: true
+    status_code: 200
+  register: nexus_active_realms
+  no_log: true
+
+- name: Enable Docker Bearer Token Realm
+  ansible.builtin.uri:
+    url: >-
+      http://{{ nexus_bind_address }}:{{ nexus_http_port
+      }}/service/rest/v1/security/realms/active
+    method: PUT
+    url_username: admin
+    url_password: "{{ vault_nexus_admin_password }}"
+    force_basic_auth: true
+    body_format: json
+    body: >-
+      {{
+        (nexus_active_realms.json + ['DockerToken'])
+        | unique
+        | list
+      }}
+    status_code:
+      - 200
+      - 204
+
+- name: Retrieve existing Nexus blob stores
+  ansible.builtin.uri:
+    url: >-
+      http://{{ nexus_bind_address }}:{{ nexus_http_port
+      }}/service/rest/v1/blobstores
+    method: GET
+    url_username: admin
+    url_password: "{{ vault_nexus_admin_password }}"
+    force_basic_auth: true
+    return_content: true
+    status_code: 200
+  register: nexus_existing_blobstores
+  no_log: true
+
+- name: Create Nexus file blob stores
+  ansible.builtin.uri:
+    url: >-
+      http://{{ nexus_bind_address }}:{{ nexus_http_port
+      }}/service/rest/v1/blobstores/file
+    method: POST
+    url_username: admin
+    url_password: "{{ vault_nexus_admin_password }}"
+    force_basic_auth: true
+    body_format: json
+    body:
+      name: "{{ item.name }}"
+      path: "{{ item.path }}"
+    status_code: 204
+  loop:
+    - name: "{{ nexus_docker_blobstore }}"
+      path: docker
+    - name: "{{ nexus_helm_blobstore }}"
+      path: helm
+  when:
+    - item.name not in (
+        nexus_existing_blobstores.json
+        | map(attribute='name')
+        | list
+      )
+
+- name: Retrieve existing Nexus repositories
+  ansible.builtin.uri:
+    url: >-
+      http://{{ nexus_bind_address }}:{{ nexus_http_port
+      }}/service/rest/v1/repositories
+    method: GET
+    url_username: admin
+    url_password: "{{ vault_nexus_admin_password }}"
+    force_basic_auth: true
+    return_content: true
+    status_code: 200
+  register: nexus_existing_repositories
+  no_log: true
+
+- name: Create Docker hosted repository
+  ansible.builtin.uri:
+    url: >-
+      http://{{ nexus_bind_address }}:{{ nexus_http_port
+      }}/service/rest/v1/repositories/docker/hosted
+    method: POST
+    url_username: admin
+    url_password: "{{ vault_nexus_admin_password }}"
+    force_basic_auth: true
+    body_format: json
+    body:
+      name: "{{ nexus_docker_repository }}"
+      online: true
+
+      storage:
+        blobStoreName: "{{ nexus_docker_blobstore }}"
+        strictContentTypeValidation: true
+        writePolicy: ALLOW
+
+      cleanup:
+        policyNames: []
+
+      component:
+        proprietaryComponents: false
+
+      docker:
+        v1Enabled: false
+        forceBasicAuth: true
+        httpPort: "{{ nexus_docker_port | int }}"
+        httpsPort: null
+        subdomain: null
+
+    status_code: 201
+  when:
+    - nexus_docker_repository not in (
+        nexus_existing_repositories.json
+        | map(attribute='name')
+        | list
+      )
+  no_log: true
+
+- name: Create Helm hosted repository
+  ansible.builtin.uri:
+    url: >-
+      http://{{ nexus_bind_address }}:{{ nexus_http_port
+      }}/service/rest/v1/repositories/helm/hosted
+    method: POST
+    url_username: admin
+    url_password: "{{ vault_nexus_admin_password }}"
+    force_basic_auth: true
+    body_format: json
+    body:
+      name: "{{ nexus_helm_repository }}"
+      online: true
+
+      storage:
+        blobStoreName: "{{ nexus_helm_blobstore }}"
+        strictContentTypeValidation: true
+        writePolicy: ALLOW
+
+      cleanup:
+        policyNames: []
+
+      component:
+        proprietaryComponents: false
+
+    status_code: 201
+  when:
+    - nexus_helm_repository not in (
+        nexus_existing_repositories.json
+        | map(attribute='name')
+        | list
+      )
+
+- name: Retrieve final Nexus repositories
+  ansible.builtin.uri:
+    url: >-
+      http://{{ nexus_bind_address }}:{{ nexus_http_port
+      }}/service/rest/v1/repositories
+    method: GET
+    url_username: admin
+    url_password: "{{ vault_nexus_admin_password }}"
+    force_basic_auth: true
+    return_content: true
+    status_code: 200
+  register: nexus_final_repositories
+  no_log: true
+
+- name: Verify required Nexus repositories
+  ansible.builtin.assert:
+    that:
+      - nexus_docker_repository in (
+          nexus_final_repositories.json
+          | map(attribute='name')
+          | list
+        )
+      - nexus_helm_repository in (
+          nexus_final_repositories.json
+          | map(attribute='name')
+          | list
+        )
+    fail_msg: "Required Nexus repositories were not created."
+
+- name: Test Docker Registry API connector
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ nexus_docker_port }}/v2/"
+    method: GET
+    status_code:
+      - 200
+      - 401
+      - 403
+  register: nexus_docker_api_result
+
+- name: Verify Docker Registry V2 response
+  ansible.builtin.assert:
+    that:
+      - >-
+        nexus_docker_api_result.docker_distribution_api_version
+        | default('') == 'registry/2.0'
+    fail_msg: "Nexus Docker Registry V2 connector is not responding correctly."
+
+- name: Check Nexus service status
+  ansible.builtin.command:
+    cmd: systemctl is-active nexus
+  register: nexus_service_result
+  changed_when: false
+
+- name: Display Nexus installation summary
+  ansible.builtin.debug:
+    msg:
+      - "Nexus service: {{ nexus_service_result.stdout }}"
+      - "Nexus local URL: http://127.0.0.1:{{ nexus_http_port }}"
+      - "Docker repository: {{ nexus_docker_repository }}"
+      - "Docker connector: 127.0.0.1:{{ nexus_docker_port }}"
+      - "Helm repository: {{ nexus_helm_repository }}"
+      - "Docker blob store: {{ nexus_docker_blobstore }}"
+      - "Helm blob store: {{ nexus_helm_blobstore }}"

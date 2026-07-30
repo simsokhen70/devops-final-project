@@ -1,2 +1,72 @@
 ---
-# tasks file for roles/nginx
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+
+- name: Enable and start Nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Remove the default Nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload Nginx
+
+- name: Install WebSocket connection map
+  ansible.builtin.template:
+    src: websocket-map.conf.j2
+    dest: /etc/nginx/conf.d/websocket-map.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload Nginx
+
+- name: Install reverse-proxy site configurations
+  ansible.builtin.template:
+    src: reverse-proxy.conf.j2
+    dest: "/etc/nginx/sites-available/{{ nginx_site.name }}.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ nginx_sites }}"
+  loop_control:
+    loop_var: nginx_site
+    label: "{{ nginx_site.server_name }}"
+  notify: Reload Nginx
+
+- name: Enable reverse-proxy sites
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ nginx_site.name }}.conf"
+    dest: "/etc/nginx/sites-enabled/{{ nginx_site.name }}.conf"
+    state: link
+    force: true
+  loop: "{{ nginx_sites }}"
+  loop_control:
+    loop_var: nginx_site
+    label: "{{ nginx_site.server_name }}"
+  notify: Reload Nginx
+
+- name: Validate Nginx configuration
+  ansible.builtin.command:
+    cmd: nginx -t
+  changed_when: false
+
+- name: Apply Nginx configuration
+  ansible.builtin.meta: flush_handlers
+
+- name: Confirm Nginx is active
+  ansible.builtin.command:
+    cmd: systemctl is-active nginx
+  register: nginx_service_status
+  changed_when: false
+
+- name: Display Nginx status
+  ansible.builtin.debug:
+    msg:
+      - "Nginx: {{ nginx_service_status.stdout }}"
+      - "Configured domains: {{ nginx_sites | map(attribute='server_name') | list }}"

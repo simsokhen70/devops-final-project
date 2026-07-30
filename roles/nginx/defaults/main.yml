@@ -1,2 +1,4 @@
 ---
-# defaults file for roles/nginx
+nginx_sites: []
+nginx_client_max_body_size: "0"
+nginx_proxy_timeout: "3600s"

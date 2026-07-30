@@ -1,2 +1,3 @@
 ---
-# defaults file for roles/certbot
+certbot_domains: []
+certbot_email: ""

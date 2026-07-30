@@ -1,0 +1,46 @@
+---
+- name: Configure Jenkins HTTPS certificate
+  hosts: service_jenkins
+  become: true
+  gather_facts: false
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+
+  roles:
+    - role: certbot
+      vars:
+        certbot_email: "{{ letsencrypt_email }}"
+        certbot_domains:
+          - "{{ jenkins_domain }}"
+
+- name: Configure SonarQube HTTPS certificate
+  hosts: service_sonarqube
+  become: true
+  gather_facts: false
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+
+  roles:
+    - role: certbot
+      vars:
+        certbot_email: "{{ letsencrypt_email }}"
+        certbot_domains:
+          - "{{ sonarqube_domain }}"
+
+- name: Configure Nexus HTTPS certificates
+  hosts: service_nexus
+  become: true
+  gather_facts: false
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+
+  roles:
+    - role: certbot
+      vars:
+        certbot_email: "{{ letsencrypt_email }}"
+        certbot_domains:
+          - "{{ nexus_domain }}"
+          - "{{ nexus_registry_domain }}"

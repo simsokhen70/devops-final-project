@@ -1,2 +1,6 @@
 ---
-# handlers file for roles/nginx
+- name: Reload Nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: reloaded
+    enabled: true

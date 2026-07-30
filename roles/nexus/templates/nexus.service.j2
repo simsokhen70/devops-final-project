@@ -1,0 +1,21 @@
+[Unit]
+Description=Sonatype Nexus Repository
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+User={{ nexus_user }}
+Group={{ nexus_group }}
+
+LimitNOFILE=65536
+TimeoutStartSec=600
+TimeoutStopSec=600
+
+ExecStart={{ nexus_symlink_directory }}/bin/nexus start
+ExecStop={{ nexus_symlink_directory }}/bin/nexus stop
+
+Restart=on-abort
+
+[Install]
+WantedBy=multi-user.target

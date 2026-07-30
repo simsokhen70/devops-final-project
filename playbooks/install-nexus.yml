@@ -1,0 +1,29 @@
+---
+- name: Install and configure Nexus Repository
+  hosts: service_nexus
+  become: true
+  gather_facts: true
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+    - "{{ playbook_dir }}/../group_vars/vault.yml"
+
+  pre_tasks:
+    - name: Wait for Nexus VM connection
+      ansible.builtin.wait_for_connection:
+        timeout: 180
+
+    - name: Display target server
+      ansible.builtin.debug:
+        msg: "Installing Nexus natively on {{ inventory_hostname }}"
+
+  roles:
+    - role: nexus
+
+  post_tasks:
+    - name: Confirm Nexus VM remains reachable
+      ansible.builtin.ping:
+
+    - name: Display completion message
+      ansible.builtin.debug:
+        msg: "Phase 8 completed on {{ inventory_hostname }}"

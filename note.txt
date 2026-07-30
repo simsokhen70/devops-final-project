@@ -136,3 +136,49 @@ python3 -c 'import secrets; print(secrets.token_urlsafe(32))'
 
 ZKnYHilPJFci6PSPOWSI9XZTHlC8ATsjMf2koofYN9w
 pT2aK3r1RSTF9ofilJU4Rq4RN7UhqMSzGPhD8y_9fbk
+
+
+ansible-vault edit group_vars/vault.yml
+
+vault_nexus_admin_password: "E4j4nNLippmCim01NtRSvLgM9BLe4UTBJJAoe4gGQtM"
+EDITOR=nano ansible-vault edit group_vars/vault.yml
+
+
+--- to verify and login nexus:
+
+gcloud compute instances describe nexus-vm \
+  --zone=asia-southeast2-a \
+  --format="get(networkInterfaces[0].accessConfigs[0].natIP)"
+
+  ssh \
+  -L 8081:127.0.0.1:8081 \
+  -i ~/.ssh/id_ed25519 \
+  ansible@34.128.87.16
+
+http://localhost:8081
+
+  Username: admin
+Password: vault_nexus_admin_password
+
+
+jenkins.sokhensim.online
+sonar.sokhensim.online
+nexus.sokhensim.online
+registry.sokhensim.online
+
+(.venv) asus@DESKTOP-QGCT467:~/projects/devops-final-project$ gcloud compute addresses list \
+  --format="table(name,address,status,region.basename())"
+NAME                 ADDRESS         STATUS  REGION
+jenkins-public-ip    34.128.78.239   IN_USE  asia-southeast2
+nexus-public-ip      34.128.87.16    IN_USE  asia-southeast2
+sonarqube-public-ip  34.101.230.103  IN_USE  asia-southeast2
+
+
+curl -I https://jenkins.sokhensim.online
+curl -I https://sonar.sokhensim.online
+curl -I https://nexus.sokhensim.online
+
+https://jenkins.sokhensim.online
+https://sonar.sokhensim.online
+https://nexus.sokhensim.online
+https://registry.sokhensim.online

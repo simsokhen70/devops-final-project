@@ -1,0 +1,52 @@
+---
+- name: Configure Jenkins Nginx reverse proxy
+  hosts: service_jenkins
+  become: true
+  gather_facts: true
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+
+  roles:
+    - role: nginx
+      vars:
+        nginx_sites:
+          - name: jenkins
+            server_name: "{{ jenkins_domain }}"
+            upstream: "http://127.0.0.1:8080"
+
+- name: Configure SonarQube Nginx reverse proxy
+  hosts: service_sonarqube
+  become: true
+  gather_facts: true
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+
+  roles:
+    - role: nginx
+      vars:
+        nginx_sites:
+          - name: sonarqube
+            server_name: "{{ sonarqube_domain }}"
+            upstream: "http://127.0.0.1:9000"
+
+- name: Configure Nexus Nginx reverse proxies
+  hosts: service_nexus
+  become: true
+  gather_facts: true
+
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+
+  roles:
+    - role: nginx
+      vars:
+        nginx_sites:
+          - name: nexus
+            server_name: "{{ nexus_domain }}"
+            upstream: "http://127.0.0.1:8081"
+
+          - name: nexus-registry
+            server_name: "{{ nexus_registry_domain }}"
+            upstream: "http://127.0.0.1:8082"

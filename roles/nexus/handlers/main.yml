@@ -1,2 +1,7 @@
 ---
-# handlers file for roles/nexus
+- name: Restart Nexus
+  ansible.builtin.systemd_service:
+    name: nexus
+    state: restarted
+    enabled: true
+    daemon_reload: true

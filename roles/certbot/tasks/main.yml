@@ -1,2 +1,61 @@
 ---
-# tasks file for roles/certbot
+- name: Validate Certbot variables
+  ansible.builtin.assert:
+    that:
+      - certbot_email | length > 5
+      - "'@' in certbot_email"
+      - certbot_domains | length > 0
+      - "'YOURDOMAIN' not in certbot_email"
+    fail_msg: >-
+      Configure letsencrypt_email and the public domains
+      before requesting HTTPS certificates.
+
+- name: Install Certbot and Nginx integration
+  ansible.builtin.apt:
+    name:
+      - certbot
+      - python3-certbot-nginx
+    state: present
+    update_cache: true
+
+- name: Request HTTPS certificates
+  ansible.builtin.command:
+    argv:
+      - certbot
+      - --nginx
+      - --non-interactive
+      - --agree-tos
+      - --redirect
+      - --email
+      - "{{ certbot_email }}"
+      - --cert-name
+      - "{{ certbot_domain }}"
+      - -d
+      - "{{ certbot_domain }}"
+    creates: "/etc/letsencrypt/live/{{ certbot_domain }}/fullchain.pem"
+  loop: "{{ certbot_domains }}"
+  loop_control:
+    loop_var: certbot_domain
+    label: "{{ certbot_domain }}"
+
+- name: Enable Certbot renewal timer
+  ansible.builtin.systemd_service:
+    name: certbot.timer
+    state: started
+    enabled: true
+
+- name: Validate final Nginx configuration
+  ansible.builtin.command:
+    cmd: nginx -t
+  changed_when: false
+
+- name: Reload Nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: reloaded
+
+- name: Display certificate summary
+  ansible.builtin.debug:
+    msg:
+      - "HTTPS certificates configured."
+      - "Domains: {{ certbot_domains }}"
